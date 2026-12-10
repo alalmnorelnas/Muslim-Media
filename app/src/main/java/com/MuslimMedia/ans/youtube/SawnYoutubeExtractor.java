@@ -1,6 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package com.MuslimMedia.ans.youtube;
 
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+
 import org.schabi.newpipe.extractor.InfoItem;
 import org.schabi.newpipe.extractor.NewPipe;
 import org.schabi.newpipe.extractor.ServiceList;
@@ -18,6 +23,8 @@ import org.schabi.newpipe.extractor.stream.VideoStream;
 import java.io.IOException;
 import java.net.URI;
 import java.net.URISyntaxException;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -75,6 +82,32 @@ public final class SawnYoutubeExtractor {
     public static PlaybackInfo getPlaybackInfo(String url)
             throws IOException, ExtractionException {
         initialize();
+        return getDirectPlaybackInfo(url);
+    }
+
+    public static PlaybackInfo getPlaybackInfo(String url, String invidiousInstance)
+            throws IOException, ExtractionException {
+        initialize();
+        try {
+            return getDirectPlaybackInfo(url);
+        } catch (IOException | ExtractionException directError) {
+            if (invidiousInstance == null || invidiousInstance.trim().isEmpty()) {
+                throw directError;
+            }
+            try {
+                return getInvidiousPlaybackInfo(url, normalizeInvidiousInstance(invidiousInstance));
+            } catch (IOException | ExtractionException fallbackError) {
+                throw new ExtractionException(
+                        "Direct YouTube playback failed (" + safeMessage(directError)
+                                + "); the configured Invidious fallback also failed ("
+                                + safeMessage(fallbackError) + ")",
+                        fallbackError);
+            }
+        }
+    }
+
+    private static PlaybackInfo getDirectPlaybackInfo(String url)
+            throws IOException, ExtractionException {
         StreamInfo streamInfo = StreamInfo.getInfo(url);
 
         String dashUrl = streamInfo.getDashMpdUrl();
@@ -149,8 +182,190 @@ public final class SawnYoutubeExtractor {
         }
     }
 
+    public static String normalizeInvidiousInstance(String value) {
+        try {
+            URI uri = new URI(value.trim());
+            if (!"https".equalsIgnoreCase(uri.getScheme())
+                    || uri.getHost() == null
+                    || uri.getRawUserInfo() != null
+                    || uri.getRawQuery() != null
+                    || uri.getRawFragment() != null
+                    || (uri.getRawPath() != null
+                    && !uri.getRawPath().isEmpty()
+                    && !"/".equals(uri.getRawPath()))
+                    || uri.getPort() == 0
+                    || uri.getPort() > 65535
+                    || isYoutubeHost(uri.getHost())) {
+                throw new IllegalArgumentException("Enter the HTTPS root URL of an Invidious instance");
+            }
+            return "https://" + uri.getRawAuthority().toLowerCase(Locale.ROOT);
+        } catch (URISyntaxException | NullPointerException error) {
+            throw new IllegalArgumentException("Invalid Invidious instance URL", error);
+        }
+    }
+
     private static boolean isHttpsUrl(String value) {
         return value != null && value.startsWith("https://");
+    }
+
+    private static boolean isYoutubeHost(String host) {
+        String normalized = host.toLowerCase(Locale.ROOT);
+        return normalized.equals("youtube.com")
+                || normalized.endsWith(".youtube.com")
+                || normalized.equals("youtu.be")
+                || normalized.endsWith(".youtu.be");
+    }
+
+    private static PlaybackInfo getInvidiousPlaybackInfo(String videoUrl, String instance)
+            throws IOException, ExtractionException {
+        String videoId = extractVideoId(videoUrl);
+        String apiUrl = instance + "/api/v1/videos/"
+                + URLEncoder.encode(videoId, StandardCharsets.UTF_8.name()) + "?local=true";
+        okhttp3.OkHttpClient noRedirectClient = HTTP_CLIENT.newBuilder()
+                .followRedirects(false)
+                .followSslRedirects(false)
+                .build();
+        okhttp3.Request request = new okhttp3.Request.Builder()
+                .url(apiUrl)
+                .header("User-Agent", USER_AGENT)
+                .header("Accept", "application/json")
+                .get()
+                .build();
+        try (okhttp3.Response response = noRedirectClient.newCall(request).execute()) {
+            if (!response.isSuccessful()) {
+                throw new IOException("Invidious returned HTTP " + response.code());
+            }
+            if (!isSameOrigin(instance, response.request().url().toString())) {
+                throw new IOException("Invidious redirected outside the selected instance");
+            }
+            if (response.body() == null) {
+                throw new IOException("Invidious returned an empty response");
+            }
+            JsonObject video;
+            try {
+                video = JsonParser.parseString(response.body().string()).getAsJsonObject();
+            } catch (RuntimeException error) {
+                throw new IOException("Invidious returned invalid video metadata", error);
+            }
+
+            String title = jsonString(video, "title", "YouTube video");
+            String uploader = jsonString(video, "author", "");
+            String dashUrl = localMediaUrl(instance, jsonString(video, "dashUrl", ""));
+            if (dashUrl != null) {
+                return new PlaybackInfo(title, uploader, dashUrl,
+                        androidx.media3.common.MimeTypes.APPLICATION_MPD);
+            }
+            String hlsUrl = localMediaUrl(instance, jsonString(video, "hlsUrl", ""));
+            if (hlsUrl != null) {
+                return new PlaybackInfo(title, uploader, hlsUrl,
+                        androidx.media3.common.MimeTypes.APPLICATION_M3U8);
+            }
+
+            JsonArray formats = video.has("formatStreams") && video.get("formatStreams").isJsonArray()
+                    ? video.getAsJsonArray("formatStreams") : new JsonArray();
+            String bestUrl = null;
+            int bestHeight = -1;
+            for (JsonElement element : formats) {
+                if (!element.isJsonObject()) {
+                    continue;
+                }
+                JsonObject format = element.getAsJsonObject();
+                if (!jsonString(format, "type", "").startsWith("video/")) {
+                    continue;
+                }
+                String mediaUrl = localMediaUrl(instance, jsonString(format, "url", ""));
+                if (mediaUrl == null) {
+                    continue;
+                }
+                int height = parseHeight(jsonString(format, "qualityLabel",
+                        jsonString(format, "resolution", "")));
+                if (bestUrl == null
+                        || (height <= 720 && height > bestHeight)
+                        || (bestHeight > 720 && height < bestHeight)) {
+                    bestUrl = mediaUrl;
+                    bestHeight = height;
+                }
+            }
+            if (bestUrl != null) {
+                return new PlaybackInfo(title, uploader, bestUrl, null);
+            }
+            throw new IOException("Invidious returned no same-origin playable stream");
+        }
+    }
+
+    private static String extractVideoId(String videoUrl) throws ExtractionException {
+        try {
+            URI uri = new URI(videoUrl);
+            if ("youtu.be".equalsIgnoreCase(uri.getHost())) {
+                String path = uri.getPath();
+                return path.substring(1).split("/")[0];
+            }
+            String path = uri.getPath();
+            if ("/watch".equals(path)) {
+                String query = uri.getRawQuery();
+                if (query != null) {
+                    for (String part : query.split("&")) {
+                        if (part.startsWith("v=") && part.length() > 2) {
+                            return java.net.URLDecoder.decode(
+                                    part.substring(2), StandardCharsets.UTF_8.name());
+                        }
+                    }
+                }
+            } else if (path != null) {
+                for (String prefix : new String[]{"/shorts/", "/live/", "/embed/", "/v/", "/clip/"}) {
+                    if (path.startsWith(prefix) && path.length() > prefix.length()) {
+                        return path.substring(prefix.length()).split("/")[0];
+                    }
+                }
+            }
+        } catch (Exception error) {
+            throw new ExtractionException("Could not read the YouTube video ID", error);
+        }
+        throw new ExtractionException("Could not read the YouTube video ID");
+    }
+
+    private static String localMediaUrl(String instance, String value) throws IOException {
+        if (value == null || value.isEmpty()) {
+            return null;
+        }
+        try {
+            URI base = new URI(instance + "/");
+            URI media = base.resolve(value);
+            if (!isSameOrigin(instance, media.toString())) {
+                throw new IOException("Invidious returned a media URL outside the selected instance");
+            }
+            return media.toString();
+        } catch (URISyntaxException | IllegalArgumentException error) {
+            throw new IOException("Invidious returned an invalid media URL", error);
+        }
+    }
+
+    private static boolean isSameOrigin(String baseValue, String candidateValue) {
+        try {
+            URI base = new URI(baseValue);
+            URI candidate = new URI(candidateValue);
+            int basePort = base.getPort() == -1 ? 443 : base.getPort();
+            int candidatePort = candidate.getPort() == -1 ? 443 : candidate.getPort();
+            return "https".equalsIgnoreCase(candidate.getScheme())
+                    && base.getHost() != null
+                    && candidate.getHost() != null
+                    && base.getHost().equalsIgnoreCase(candidate.getHost())
+                    && basePort == candidatePort
+                    && candidate.getRawUserInfo() == null;
+        } catch (URISyntaxException error) {
+            return false;
+        }
+    }
+
+    private static String jsonString(JsonObject json, String key, String fallback) {
+        JsonElement element = json.get(key);
+        return element == null || element.isJsonNull() ? fallback : element.getAsString();
+    }
+
+    private static String safeMessage(Exception error) {
+        String message = error.getMessage();
+        return message == null || message.trim().isEmpty()
+                ? error.getClass().getSimpleName() : message;
     }
 
     private static int parseHeight(String resolution) {

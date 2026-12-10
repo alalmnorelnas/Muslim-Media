@@ -1,6 +1,7 @@
 package com.MuslimMedia.ans.youtube;
 
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
@@ -27,5 +28,32 @@ public class SawnYoutubeExtractorTest {
         assertFalse(SawnYoutubeExtractor.isYoutubeUrl("https://example.org/watch?v=video-id"));
         assertFalse(SawnYoutubeExtractor.isYoutubeUrl("not a URL"));
         assertFalse(SawnYoutubeExtractor.isYoutubeUrl(null));
+    }
+
+    @Test
+    public void normalizesOnlyHttpsInstanceRoots() {
+        assertEquals("https://inv.example",
+                SawnYoutubeExtractor.normalizeInvidiousInstance(" https://Inv.Example/ "));
+        assertEquals("https://inv.example:8443",
+                SawnYoutubeExtractor.normalizeInvidiousInstance("https://inv.example:8443"));
+    }
+
+    @Test
+    public void rejectsUnsafeInvidiousInstanceUrls() {
+        assertInvalidInstance("http://inv.example");
+        assertInvalidInstance("https://user@inv.example");
+        assertInvalidInstance("https://inv.example/path");
+        assertInvalidInstance("https://inv.example?key=value");
+        assertInvalidInstance("https://youtube.com");
+        assertInvalidInstance("not a URL");
+    }
+
+    private static void assertInvalidInstance(String value) {
+        try {
+            SawnYoutubeExtractor.normalizeInvidiousInstance(value);
+        } catch (IllegalArgumentException expected) {
+            return;
+        }
+        throw new AssertionError("Expected invalid instance URL: " + value);
     }
 }

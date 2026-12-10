@@ -15,6 +15,7 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
+import androidx.appcompat.app.AlertDialog;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.media3.common.MediaItem;
@@ -38,6 +39,8 @@ import java.util.concurrent.atomic.AtomicInteger;
 public final class SawnYoutubeActivity extends AppCompatActivity {
     public static final String EXTRA_URL = "com.MuslimMedia.ans.youtube.URL";
     private static final String TAG = "SawnYouTube";
+    private static final String PREFERENCES_NAME = "sawn_youtube";
+    private static final String INVIDIOUS_INSTANCE_KEY = "invidious_instance";
 
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private final AtomicInteger requestSequence = new AtomicInteger();
@@ -47,11 +50,14 @@ public final class SawnYoutubeActivity extends AppCompatActivity {
     private LinearLayout resultsContainer;
     private PlayerView playerView;
     private ExoPlayer player;
+    private String invidiousInstance = "";
 
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         extractionExecutor = Executors.newSingleThreadExecutor();
+        invidiousInstance = getSharedPreferences(PREFERENCES_NAME, MODE_PRIVATE)
+                .getString(INVIDIOUS_INSTANCE_KEY, "");
         buildScreen();
         createPlayer();
 
@@ -133,6 +139,11 @@ public final class SawnYoutubeActivity extends AppCompatActivity {
             }
             return false;
         });
+
+        Button invidiousButton = new Button(this);
+        invidiousButton.setText("Optional Invidious fallback");
+        invidiousButton.setOnClickListener(view -> showInvidiousSettings());
+        root.addView(invidiousButton);
 
         TextView mahjoobNotice = new TextView(this);
         mahjoobNotice.setText(
@@ -253,12 +264,13 @@ public final class SawnYoutubeActivity extends AppCompatActivity {
             return;
         }
         final int requestId = requestSequence.incrementAndGet();
+        final String configuredInstance = invidiousInstance;
         statusView.setText("Loading video…");
         playerView.setVisibility(android.view.View.VISIBLE);
         extractionExecutor.execute(() -> {
             try {
                 SawnYoutubeExtractor.PlaybackInfo playback =
-                        SawnYoutubeExtractor.getPlaybackInfo(url);
+                        SawnYoutubeExtractor.getPlaybackInfo(url, configuredInstance);
                 mainHandler.post(() -> {
                     if (requestId != requestSequence.get() || player == null) {
                         return;
@@ -279,12 +291,57 @@ public final class SawnYoutubeActivity extends AppCompatActivity {
                 Log.e(TAG, "YouTube video extraction failed for " + url, error);
                 mainHandler.post(() -> {
                     if (requestId == requestSequence.get()) {
-                        statusView.setText("Could not load this video: " + readableError(error));
+                        String message = "Could not load this video: " + readableError(error);
+                        if (configuredInstance.isEmpty()) {
+                            message += "\nIf YouTube is blocking anonymous playback, configure "
+                                    + "an Invidious instance you trust.";
+                        }
+                        statusView.setText(message);
                         playerView.setVisibility(android.view.View.GONE);
                     }
                 });
             }
         });
+    }
+
+    private void showInvidiousSettings() {
+        EditText instanceInput = new EditText(this);
+        instanceInput.setSingleLine(true);
+        instanceInput.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
+        instanceInput.setHint("https://your-invidious-instance.example");
+        instanceInput.setText(invidiousInstance);
+        new AlertDialog.Builder(this)
+                .setTitle("Optional playback fallback")
+                .setMessage("If YouTube blocks direct playback, you may enter an Invidious "
+                        + "instance. Its operator will receive the video ID and playback request. "
+                        + "Use only an instance you trust; no fallback is used unless you save one.")
+                .setView(instanceInput)
+                .setPositiveButton("Save", (dialog, which) -> {
+                    try {
+                        invidiousInstance = SawnYoutubeExtractor.normalizeInvidiousInstance(
+                                instanceInput.getText().toString());
+                        getSharedPreferences(PREFERENCES_NAME, MODE_PRIVATE).edit()
+                                .putString(INVIDIOUS_INSTANCE_KEY, invidiousInstance)
+                                .apply();
+                        statusView.setText("Invidious fallback configured: " + invidiousInstance);
+                    } catch (IllegalArgumentException error) {
+                        Log.w(TAG, "Invalid Invidious instance URL", error);
+                        new AlertDialog.Builder(this)
+                                .setTitle("Invalid instance")
+                                .setMessage(error.getMessage())
+                                .setPositiveButton("OK", null)
+                                .show();
+                    }
+                })
+                .setNeutralButton("Disable", (dialog, which) -> {
+                    invidiousInstance = "";
+                    getSharedPreferences(PREFERENCES_NAME, MODE_PRIVATE).edit()
+                            .remove(INVIDIOUS_INSTANCE_KEY)
+                            .apply();
+                    statusView.setText("Invidious fallback disabled.");
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
     }
 
     private static String readableError(Exception error) {
