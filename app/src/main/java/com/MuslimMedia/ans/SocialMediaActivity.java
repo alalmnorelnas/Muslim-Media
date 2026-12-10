@@ -581,6 +581,7 @@ public class SocialMediaActivity extends AppCompatActivity {
 					Youtube.loadUrl("https://m.youtube.com/");
 					ytyt++;
 				}
+				startActivity(new Intent(SocialMediaActivity.this, com.MuslimMedia.ans.youtube.SawnYoutubeActivity.class));
 			}
 		});
 		

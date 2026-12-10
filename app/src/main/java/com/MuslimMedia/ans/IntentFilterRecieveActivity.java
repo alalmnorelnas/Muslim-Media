@@ -25,6 +25,7 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.fragment.app.DialogFragment;
 import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentManager;
+import com.MuslimMedia.ans.youtube.SawnYoutubeExtractor;
 import java.io.*;
 import java.text.*;
 import java.util.*;
@@ -70,14 +71,23 @@ public class IntentFilterRecieveActivity extends AppCompatActivity {
 				finish();
 				return;
 			}
+			if (SawnYoutubeExtractor.isYoutubeUrl(data)) {
+				Intent youtubeIntent = new Intent(this, SawnYoutubeActivity.class);
+				youtubeIntent.putExtra(SawnYoutubeActivity.EXTRA_URL, data);
+				startActivity(youtubeIntent);
+				finish();
+				return;
+			}
 			i.setClass(getApplicationContext(), SocialMediaActivity.class);
 			i.putExtra("data", data);
 			startActivity(i);
 		}
 		catch(Exception e) {
-				  
+			Log.e("IntentFilter", "Could not route shared URL", e);
+			finish();
 		}
 	}
+
 	
 	
 	@Deprecated
