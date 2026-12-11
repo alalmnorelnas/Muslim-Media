@@ -35,6 +35,14 @@ cd MuslimMedia
 
 سيُنتج APK في `app/build/outputs/apk/debug/`.
 
+## البناء والإصدارات التلقائية
+
+يبني GitHub Actions التطبيق ويرفع APK كـ Artifact عند كل push لأي فرع، وكذلك عند طلبات الدمج.
+وعند push إلى `main` أو `master` ينشئ إصدارًا تجريبيًا جديدًا لكل commit بعلامة
+`autobuild-<commit-sha>`، ويُرفق APK من نوع debug. هذا APK موقّع بمفتاح debug الخاص بـGitHub
+Actions، وقد يتغير المفتاح بين الإصدارات؛ لذلك قد يلزم حذف الإصدار السابق قبل تثبيت إصدار أحدث.
+طلبات الدمج والتشغيل اليدوي تبني وترفع Artifact فقط ولا تنشر Release.
+
 ## ترحيل تجربة YouTube إلى Sawn (المرحلة الأولى)
 
 يفتح تبويب YouTube الآن شاشة داخل التطبيق للبحث وتشغيل الفيديوهات باستخدام NewPipe Extractor
@@ -103,7 +111,7 @@ DASH/HLS متعددة الأجزاء.
 - ترقية Android Gradle Plugin إلى `8.3.2` وGradle إلى `8.6`، مع إضافة Gradle Wrapper كاملًا (`gradlew`, `gradlew.bat`, `gradle-wrapper.jar/properties`) — لم يكن موجودًا في التصدير الأصلي، وهو ضروري للبناء عبر CI أو من أي جهاز بدون تثبيت Gradle يدويًا.
 - ترقية بعض التبعيات لإصدارات أحدث ومدعومة أمنيًا (`appcompat 1.6.1`, `material 1.11.0`, `gson 2.10.1`, `okhttp 4.12.0`) مع الحفاظ على نفس الـ API المستخدَم (لا تغييرات على السلوك).
 - إضافة `.gitignore` قياسي لمشاريع أندرويد و`gradle.properties`.
-- إضافة `.github/workflows/build.yml` لبناء APK (debug + release غير موقّع) تلقائيًا عند كل push/PR، مع رفعه كـ Artifact قابل للتحميل من صفحة الـ Actions.
+- إضافة `.github/workflows/build.yml` لبناء APK واختباره عند كل push/PR، ونشر Pre-release تلقائيًا لكل commit يصل إلى `main` أو `master`.
 
 ### قرار مقصود: targetSdkVersion لم يتم رفعه
 التطبيق يعتمد على `android:requestLegacyExternalStorage="true"` للوصول المباشر للملفات، وهذا الإعداد **يتوقف عن العمل تلقائيًا بعد `targetSdkVersion 29`** (يفرض أندرويد التخزين المُقيّد Scoped Storage). رفع `targetSdk` بدون تعديل كود الوصول للملفات (`FileUtil.java` وأجزاء من `SocialMediaActivity`) كان سيكسر قراءة/كتابة الملفات بصمت على أندرويد 10+. لذلك تم الإبقاء على `targetSdkVersion 28` مؤقتًا مع رفع `compileSdk` إلى 34 فقط (لأدوات البناء الحديثة). هذه نقطة يُنصح بمعالجتها لاحقًا (الانتقال إلى Scoped Storage / MediaStore) قبل النشر على متجر Google Play، الذي يفرض حاليًا `targetSdk 34+` للتطبيقات الجديدة.
@@ -145,7 +153,7 @@ git remote add origin https://github.com/hehehg/<repo>.git
 git push -u origin main
 ```
 
-بعد الرفع، ستجد بناء APK تلقائي في تبويب **Actions** بفضل `.github/workflows/build.yml`.
+بعد الرفع، ستجد ملفات البناء في تبويب **Actions**؛ كما تظهر إصدارات `autobuild-<commit-sha>` في صفحة **Releases** عند كل push إلى `main` أو `master`.
 
 ## التصفية الذكية للصور والفيديو
 

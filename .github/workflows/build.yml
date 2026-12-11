@@ -2,7 +2,6 @@ name: Android CI
 
 on:
   push:
-    branches: [ "main", "master" ]
   pull_request:
     branches: [ "main", "master" ]
   workflow_dispatch:
@@ -11,6 +10,8 @@ jobs:
   build:
     name: Build APK
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
 
     steps:
       - name: Checkout
@@ -32,14 +33,17 @@ jobs:
         run: ./gradlew lint --stacktrace
         continue-on-error: true
 
+      - name: Run unit tests
+        run: ./gradlew testDebugUnitTest --stacktrace
+
       - name: Build debug APK
         run: ./gradlew assembleDebug --stacktrace
 
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
         with:
-          name: app-debug
-          path: app/build/outputs/apk/debug/*.apk
+          name: app-debug-${{ github.sha }}
+          path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
 
       - name: Build release APK (unsigned)
@@ -51,3 +55,33 @@ jobs:
           name: app-release-unsigned
           path: app/build/outputs/apk/release/*.apk
           if-no-files-found: error
+
+  publish-prerelease:
+    name: Publish commit pre-release
+    if: github.event_name == 'push' && (github.ref_name == 'main' || github.ref_name == 'master')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Download debug APK
+        uses: actions/download-artifact@v4
+        with:
+          name: app-debug-${{ github.sha }}
+          path: release-assets
+
+      - name: Create GitHub pre-release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: autobuild-${{ github.sha }}
+          target_commitish: ${{ github.sha }}
+          name: Automatic build ${{ github.sha }}
+          body: |
+            Automated pre-release for commit `${{ github.sha }}`.
+
+            This APK is debug-signed. The signing key may differ between workflow runs,
+            so installing a later build over this one may require uninstalling the older app first.
+          prerelease: true
+          make_latest: false
+          files: release-assets/app-debug.apk
