@@ -557,9 +557,10 @@ public class SocialMediaActivity extends AppCompatActivity {
 		imageview1.setOnClickListener(new View.OnClickListener() {
 			@Override
 			public void onClick(View _view) {
-				startActivity(new Intent(
-						SocialMediaActivity.this,
-						com.MuslimMedia.ans.youtube.SawnYoutubeActivity.class));
+                startActivity(new Intent(
+                        SocialMediaActivity.this,
+                        com.MuslimMedia.ans.youtube.SawnYoutubeActivity.class));
+                overridePendingTransition(R.anim.sawn_enter, R.anim.sawn_fade_out);  
 			}
 		});
 		
