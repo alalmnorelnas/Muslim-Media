@@ -495,7 +495,7 @@ public final class SawnYoutubeActivity extends AppCompatActivity {
                         showResults(results, null);
                     }
                 });
-            } catch (IOException | ExtractionException | RuntimeException error) {
+            } catch (IOException | ExtractionException | RuntimeException | LinkageError error) {
                 Log.e(TAG, "YouTube search failed", error);
                 mainHandler.post(() -> {
                     if (requestId == listSequence.get()) {
@@ -532,7 +532,7 @@ public final class SawnYoutubeActivity extends AppCompatActivity {
                         showResults(channel.getVideos(), "أحدث فيديوهات: " + channel.getName());
                     }
                 });
-            } catch (IOException | ExtractionException | RuntimeException error) {
+            } catch (IOException | ExtractionException | RuntimeException | LinkageError error) {
                 Log.e(TAG, "Could not load subscribed YouTube channel " + channelUrl, error);
                 mainHandler.post(() -> {
                     if (requestId == listSequence.get()) {
@@ -777,7 +777,7 @@ public final class SawnYoutubeActivity extends AppCompatActivity {
                     player.prepare();
                     player.play();
                 });
-            } catch (IOException | ExtractionException | RuntimeException error) {
+            } catch (IOException | ExtractionException | RuntimeException | LinkageError error) {
                 Log.e(TAG, "YouTube video extraction failed for " + url, error);
                 mainHandler.post(() -> {
                     if (requestId == playSequence.get()) {
@@ -1065,7 +1065,7 @@ public final class SawnYoutubeActivity extends AppCompatActivity {
                         setStatus("تعذّر بدء التنزيل: " + readableError(error));
                     }
                 });
-            } catch (IOException | ExtractionException | RuntimeException error) {
+            } catch (IOException | ExtractionException | RuntimeException | LinkageError error) {
                 Log.e(TAG, "Could not prepare YouTube download for " + videoUrl, error);
                 mainHandler.post(() ->
                         setStatus("تعذّر تجهيز التنزيل: " + readableError(error)));
@@ -1178,7 +1178,7 @@ public final class SawnYoutubeActivity extends AppCompatActivity {
     }
 
     // ------------------------------------------------------------------ أدوات مساعدة
-    private static String readableError(Exception error) {
+    private static String readableError(Throwable error) {
         String message = error.getMessage();
         return message == null || message.trim().isEmpty()
                 ? error.getClass().getSimpleName() : message;
