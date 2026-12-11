@@ -103,12 +103,12 @@ public final class SawnYoutubeActivity extends AppCompatActivity {
         LinearLayout titleRow = new LinearLayout(this);
         titleRow.setGravity(Gravity.CENTER_VERTICAL);
         Button backButton = new Button(this);
-        backButton.setText("Back");
+        backButton.setText("رجوع");
         backButton.setOnClickListener(view -> finish());
         titleRow.addView(backButton, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT));
         TextView title = new TextView(this);
-        title.setText("YouTube · Sawn migration");
+        title.setText("يوتيوب · صَوْن");
         title.setTextColor(Color.WHITE);
         title.setTextSize(20);
         title.setPadding(dp(8), 0, 0, 0);
@@ -122,13 +122,13 @@ public final class SawnYoutubeActivity extends AppCompatActivity {
         searchInput.setSingleLine(true);
         searchInput.setInputType(InputType.TYPE_CLASS_TEXT);
         searchInput.setImeOptions(EditorInfo.IME_ACTION_SEARCH);
-        searchInput.setHint("Search YouTube or paste a video link");
+        searchInput.setHint("ابحث في يوتيوب أو ألصق رابط فيديو");
         searchInput.setTextColor(Color.WHITE);
         searchInput.setHintTextColor(Color.LTGRAY);
         searchRow.addView(searchInput, new LinearLayout.LayoutParams(
                 0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
         Button searchButton = new Button(this);
-        searchButton.setText("Search");
+        searchButton.setText("بحث");
         searchButton.setOnClickListener(view -> submitSearch());
         searchRow.addView(searchButton);
         root.addView(searchRow);
@@ -141,14 +141,14 @@ public final class SawnYoutubeActivity extends AppCompatActivity {
         });
 
         Button invidiousButton = new Button(this);
-        invidiousButton.setText("Optional Invidious fallback");
+        invidiousButton.setText("إعداد بديل اختياري (Invidious)");
         invidiousButton.setOnClickListener(view -> showInvidiousSettings());
         root.addView(invidiousButton);
 
         TextView mahjoobNotice = new TextView(this);
         mahjoobNotice.setText(
-                "Mahjoob filtering currently remains available in the existing WebView tabs; "
-                        + "native YouTube playback is not filtered in this migration stage.");
+                "تنبيه: التصفية الذكية الحالية تعمل في تبويبات WebView فقط، ولا تشمل مشغّل "
+                        + "يوتيوب الأصلي في هذه المرحلة.");
         mahjoobNotice.setTextColor(Color.LTGRAY);
         mahjoobNotice.setTextSize(12);
         mahjoobNotice.setPadding(0, dp(4), 0, dp(8));
@@ -162,7 +162,7 @@ public final class SawnYoutubeActivity extends AppCompatActivity {
                 LinearLayout.LayoutParams.MATCH_PARENT, dp(230)));
 
         statusView = new TextView(this);
-        statusView.setText("Search YouTube or paste a video URL to begin.");
+        statusView.setText("ابحث عن فيديو أو ألصق رابطه للبدء.");
         statusView.setTextColor(Color.WHITE);
         statusView.setTextSize(14);
         statusView.setPadding(0, dp(8), 0, dp(8));
@@ -200,13 +200,13 @@ public final class SawnYoutubeActivity extends AppCompatActivity {
     private void submitSearch() {
         String query = searchInput.getText().toString().trim();
         if (query.isEmpty()) {
-            statusView.setText("Enter a search term or YouTube link.");
+            statusView.setText("أدخل عبارة بحث أو رابط يوتيوب.");
             return;
         }
         if (SawnYoutubeExtractor.isYoutubeUrl(query)) {
             openVideo(query);
         } else if (query.startsWith("http://") || query.startsWith("https://")) {
-            statusView.setText("Only YouTube video links are supported here.");
+            statusView.setText("يدعم هذا التبويب روابط يوتيوب فقط.");
         } else {
             search(query);
         }
@@ -215,7 +215,7 @@ public final class SawnYoutubeActivity extends AppCompatActivity {
     private void search(String query) {
         final int requestId = requestSequence.incrementAndGet();
         resultsContainer.removeAllViews();
-        statusView.setText("Searching YouTube…");
+        statusView.setText("جارٍ البحث في يوتيوب…");
         extractionExecutor.execute(() -> {
             try {
                 List<SawnYoutubeExtractor.VideoResult> results =
@@ -229,7 +229,7 @@ public final class SawnYoutubeActivity extends AppCompatActivity {
                 Log.e(TAG, "YouTube search failed", error);
                 mainHandler.post(() -> {
                     if (requestId == requestSequence.get()) {
-                        statusView.setText("Search failed: " + readableError(error));
+                        statusView.setText("تعذّر البحث: " + readableError(error));
                     }
                 });
             }
@@ -239,10 +239,10 @@ public final class SawnYoutubeActivity extends AppCompatActivity {
     private void showResults(List<SawnYoutubeExtractor.VideoResult> results) {
         resultsContainer.removeAllViews();
         if (results.isEmpty()) {
-            statusView.setText("No videos found.");
+            statusView.setText("لم يُعثر على فيديوهات.");
             return;
         }
-        statusView.setText(results.size() + " videos");
+        statusView.setText("عدد النتائج: " + results.size());
         for (SawnYoutubeExtractor.VideoResult result : results) {
             TextView item = new TextView(this);
             String uploader = result.getUploader() == null ? "" : result.getUploader();
@@ -260,12 +260,12 @@ public final class SawnYoutubeActivity extends AppCompatActivity {
 
     private void openVideo(String url) {
         if (!SawnYoutubeExtractor.isYoutubeUrl(url)) {
-            statusView.setText("This is not a supported YouTube video URL.");
+            statusView.setText("رابط فيديو يوتيوب غير مدعوم.");
             return;
         }
         final int requestId = requestSequence.incrementAndGet();
         final String configuredInstance = invidiousInstance;
-        statusView.setText("Loading video…");
+        statusView.setText("جارٍ تحميل الفيديو…");
         playerView.setVisibility(android.view.View.VISIBLE);
         extractionExecutor.execute(() -> {
             try {
@@ -291,10 +291,10 @@ public final class SawnYoutubeActivity extends AppCompatActivity {
                 Log.e(TAG, "YouTube video extraction failed for " + url, error);
                 mainHandler.post(() -> {
                     if (requestId == requestSequence.get()) {
-                        String message = "Could not load this video: " + readableError(error);
+                        String message = "تعذّر تحميل الفيديو: " + readableError(error);
                         if (configuredInstance.isEmpty()) {
-                            message += "\nIf YouTube is blocking anonymous playback, configure "
-                                    + "an Invidious instance you trust.";
+                            message += "\nإذا تعذّر التشغيل المباشر، يمكنك إعداد خادم Invidious "
+                                    + "تثق به من الزر أعلاه.";
                         }
                         statusView.setText(message);
                         playerView.setVisibility(android.view.View.GONE);
@@ -308,28 +308,28 @@ public final class SawnYoutubeActivity extends AppCompatActivity {
         EditText instanceInput = new EditText(this);
         instanceInput.setSingleLine(true);
         instanceInput.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
-        instanceInput.setHint("https://your-invidious-instance.example");
+        instanceInput.setHint("https://invidious.example");
         instanceInput.setText(invidiousInstance);
         new AlertDialog.Builder(this)
-                .setTitle("Optional playback fallback")
-                .setMessage("If YouTube blocks direct playback, you may enter an Invidious "
-                        + "instance. Its operator will receive the video ID and playback request. "
-                        + "Use only an instance you trust; no fallback is used unless you save one.")
+                .setTitle("خادم تشغيل بديل")
+                .setMessage("إذا تعذّر تشغيل يوتيوب مباشرة، يمكنك إدخال خادم Invidious. "
+                        + "سيستقبل مشغّل الخادم معرّف الفيديو وطلب التشغيل؛ استخدم خادمًا تثق به. "
+                        + "لن يُستخدم هذا البديل إلا بعد حفظه.")
                 .setView(instanceInput)
-                .setPositiveButton("Save", (dialog, which) -> {
+                .setPositiveButton("حفظ", (dialog, which) -> {
                     try {
                         invidiousInstance = SawnYoutubeExtractor.normalizeInvidiousInstance(
                                 instanceInput.getText().toString());
                         getSharedPreferences(PREFERENCES_NAME, MODE_PRIVATE).edit()
                                 .putString(INVIDIOUS_INSTANCE_KEY, invidiousInstance)
                                 .apply();
-                        statusView.setText("Invidious fallback configured: " + invidiousInstance);
+                        statusView.setText("تم حفظ الخادم البديل: " + invidiousInstance);
                     } catch (IllegalArgumentException error) {
                         Log.w(TAG, "Invalid Invidious instance URL", error);
                         new AlertDialog.Builder(this)
-                                .setTitle("Invalid instance")
-                                .setMessage(error.getMessage())
-                                .setPositiveButton("OK", null)
+                                .setTitle("عنوان الخادم غير صالح")
+                                .setMessage("أدخل عنوان HTTPS أساسيًا لخادم Invidious.")
+                                .setPositiveButton("حسنًا", null)
                                 .show();
                     }
                 })
@@ -338,9 +338,9 @@ public final class SawnYoutubeActivity extends AppCompatActivity {
                     getSharedPreferences(PREFERENCES_NAME, MODE_PRIVATE).edit()
                             .remove(INVIDIOUS_INSTANCE_KEY)
                             .apply();
-                    statusView.setText("Invidious fallback disabled.");
+                    statusView.setText("تم إيقاف الخادم البديل.");
                 })
-                .setNegativeButton("Cancel", null)
+                .setNegativeButton("إلغاء", null)
                 .show();
     }
 
@@ -352,7 +352,7 @@ public final class SawnYoutubeActivity extends AppCompatActivity {
 
     private static String formatDuration(long durationSeconds) {
         if (durationSeconds < 0) {
-            return "Live or duration unavailable";
+            return "بث مباشر أو المدة غير متاحة";
         }
         long hours = durationSeconds / 3600;
         long minutes = (durationSeconds % 3600) / 60;

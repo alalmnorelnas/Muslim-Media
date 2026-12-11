@@ -108,7 +108,6 @@ public class SocialMediaActivity extends AppCompatActivity {
 	private double nighMode = 0;
 	private String test = "";
 	private double somd = 0;
-	private double ytyt = 0;
 	private double fb = 0;
 	private double inst = 0;
 	private double twit = 0;
@@ -557,31 +556,9 @@ public class SocialMediaActivity extends AppCompatActivity {
 		imageview1.setOnClickListener(new View.OnClickListener() {
 			@Override
 			public void onClick(View _view) {
-				if (ytyt > 0) {
-					mainlist.setVisibility(View.GONE);
-					in_app_browser.setVisibility(View.GONE);
-					safhaweb.setVisibility(View.VISIBLE);
-					Facebook.setVisibility(View.GONE);
-					Youtube.setVisibility(View.VISIBLE);
-					insta.setVisibility(View.GONE);
-					twitt.setVisibility(View.GONE);
-					whats.setVisibility(View.GONE);
-					imoo.setVisibility(View.GONE);
-				}
-				else {
-					mainlist.setVisibility(View.GONE);
-					in_app_browser.setVisibility(View.GONE);
-					safhaweb.setVisibility(View.VISIBLE);
-					Facebook.setVisibility(View.GONE);
-					Youtube.setVisibility(View.VISIBLE);
-					insta.setVisibility(View.GONE);
-					twitt.setVisibility(View.GONE);
-					whats.setVisibility(View.GONE);
-					imoo.setVisibility(View.GONE);
-					Youtube.loadUrl("https://m.youtube.com/");
-					ytyt++;
-				}
-				startActivity(new Intent(SocialMediaActivity.this, com.MuslimMedia.ans.youtube.SawnYoutubeActivity.class));
+				startActivity(new Intent(
+						SocialMediaActivity.this,
+						com.MuslimMedia.ans.youtube.SawnYoutubeActivity.class));
 			}
 		});
 		
@@ -3604,7 +3581,6 @@ DO NOT FORGET TO ADD THE PERMISSION TO THE MANIFEST TO RUN THIS APP, YOU CAN USE
 		if (!imo_clic.getString("imo", "").equals("")) {
 			imo_click = Double.parseDouble(imo_clic.getString("imo", "0"));
 		}
-		ytyt = 0;
 		fb = 0;
 		inst = 0;
 		twit = 0;

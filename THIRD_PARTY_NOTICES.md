@@ -2,7 +2,7 @@
 
 ## NewPipe Extractor
 
-This application uses NewPipe Extractor `v0.27.1` from
+This application uses NewPipe Extractor `v0.24.8` from
 [TeamNewPipe/NewPipeExtractor](https://github.com/TeamNewPipe/NewPipeExtractor) through its
 JitPack Maven artifact. NewPipe Extractor is licensed under GNU GPL version 3 or later.
 The YouTube search and stream-extraction adapter in `app/src/main/java/.../youtube` calls the
