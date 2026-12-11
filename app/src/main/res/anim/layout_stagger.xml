@@ -1,0 +1,4 @@
+<layoutAnimation xmlns:android="http://schemas.android.com/apk/res/android"
+	android:delay="12%"
+	android:animationOrder="normal"
+	android:animation="@anim/item_slide_up" />

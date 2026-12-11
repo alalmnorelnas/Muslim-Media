@@ -1,4 +1,5 @@
 <resources>
+	<!-- الألوان القديمة (لا تحذفها، شاشات أخرى تستخدمها) -->
 	<color name="colorPrimary">#5865F2</color>
 	<color name="colorPrimaryDark">#5865F2</color>
 	<color name="colorAccent">#5865F2</color>
@@ -9,4 +10,20 @@
 	<color name="welcome_muted">#526B64</color>
 	<color name="welcome_green">#16715B</color>
 	<color name="welcome_mint">#BDE7C8</color>
+
+	<!-- هوية "صَوْن" الجديدة: زمردي عميق + ذهبي -->
+	<color name="sawn_bg_0">#06100D</color>
+	<color name="sawn_bg_1">#0B1F1A</color>
+	<color name="sawn_bg_2">#123A31</color>
+	<color name="sawn_surface">#112823</color>
+	<color name="sawn_surface_2">#1A3A32</color>
+	<color name="sawn_stroke">#24463D</color>
+	<color name="sawn_emerald">#1FD18B</color>
+	<color name="sawn_emerald_dark">#0F9D6B</color>
+	<color name="sawn_gold">#F5C451</color>
+	<color name="sawn_text">#F2F8F5</color>
+	<color name="sawn_text_muted">#93AFA5</color>
+	<color name="sawn_danger">#FF6B6B</color>
+	<color name="sawn_indicator">#331FD18B</color>
+	<color name="sawn_scrim">#B3000000</color>
 </resources>

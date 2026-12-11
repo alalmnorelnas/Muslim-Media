@@ -12,4 +12,51 @@
 	</style>
 	<style name="AppTheme.AppBarOverlay" parent="ThemeOverlay.MaterialComponents.Dark.ActionBar" />
 	<style name="AppTheme.PopupOverlay" parent="ThemeOverlay.MaterialComponents.Light" />
+
+	<!-- ثيم شاشة صَوْن الجديدة (Material 3 داكن) -->
+	<style name="Theme.Sawn" parent="Theme.Material3.Dark.NoActionBar">
+		<item name="colorPrimary">@color/sawn_emerald</item>
+		<item name="colorOnPrimary">@color/sawn_bg_0</item>
+		<item name="colorSecondary">@color/sawn_gold</item>
+		<item name="colorOnSecondary">@color/sawn_bg_0</item>
+		<item name="colorSurface">@color/sawn_surface</item>
+		<item name="colorOnSurface">@color/sawn_text</item>
+		<item name="android:windowBackground">@color/sawn_bg_0</item>
+		<item name="android:statusBarColor">@color/sawn_bg_0</item>
+		<item name="android:navigationBarColor">@color/sawn_bg_1</item>
+		<item name="android:windowLightStatusBar">false</item>
+		<item name="android:textColorPrimary">@color/sawn_text</item>
+		<item name="android:textColorSecondary">@color/sawn_text_muted</item>
+	</style>
+
+	<style name="ShapeAppearance.Sawn.Pill" parent="">
+		<item name="cornerFamily">rounded</item>
+		<item name="cornerSize">50%</item>
+	</style>
+
+	<!-- شريحة الفئات (قرآن، دروس...) -->
+	<style name="Widget.Sawn.Chip" parent="Widget.Material3.Chip.Filter">
+		<item name="chipBackgroundColor">@color/sawn_chip_bg</item>
+		<item name="android:textColor">@color/sawn_chip_text</item>
+		<item name="chipStrokeColor">@color/sawn_stroke</item>
+		<item name="chipStrokeWidth">1dp</item>
+		<item name="checkedIconVisible">false</item>
+		<item name="android:textSize">13sp</item>
+		<item name="shapeAppearanceOverlay">@style/ShapeAppearance.Sawn.Pill</item>
+	</style>
+
+	<!-- شريحة أدوات المشغّل -->
+	<style name="Widget.Sawn.ToolChip" parent="Widget.Material3.Chip.Assist">
+		<item name="chipBackgroundColor">@color/sawn_chip_bg</item>
+		<item name="android:textColor">@color/sawn_chip_text</item>
+		<item name="chipIconTint">@color/sawn_chip_text</item>
+		<item name="chipStrokeWidth">0dp</item>
+		<item name="checkedIconVisible">false</item>
+		<item name="android:textSize">13sp</item>
+		<item name="shapeAppearanceOverlay">@style/ShapeAppearance.Sawn.Pill</item>
+	</style>
+
+	<style name="Widget.Sawn.ActiveIndicator" parent="Widget.Material3.BottomNavigation.ActiveIndicator">
+		<item name="android:color">@color/sawn_indicator</item>
+	</style>
 </resources>

@@ -6,6 +6,7 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 
+import org.schabi.newpipe.extractor.Image;
 import org.schabi.newpipe.extractor.InfoItem;
 import org.schabi.newpipe.extractor.NewPipe;
 import org.schabi.newpipe.extractor.ServiceList;
@@ -73,13 +74,7 @@ public final class SawnYoutubeExtractor {
         List<VideoResult> results = new ArrayList<>();
         for (InfoItem item : searchInfo.getRelatedItems()) {
             if (item instanceof StreamInfoItem) {
-                StreamInfoItem stream = (StreamInfoItem) item;
-                results.add(new VideoResult(
-                        stream.getUrl(),
-                        stream.getName(),
-                        stream.getUploaderName(),
-                        stream.getUploaderUrl(),
-                        stream.getDuration()));
+                results.add(toVideoResult((StreamInfoItem) item));
             }
         }
         return Collections.unmodifiableList(results);
@@ -101,17 +96,47 @@ public final class SawnYoutubeExtractor {
         List<VideoResult> videos = new ArrayList<>();
         for (InfoItem item : page.getItems()) {
             if (item instanceof StreamInfoItem) {
-                StreamInfoItem stream = (StreamInfoItem) item;
-                videos.add(new VideoResult(
-                        stream.getUrl(),
-                        stream.getName(),
-                        stream.getUploaderName(),
-                        stream.getUploaderUrl(),
-                        stream.getDuration()));
+                videos.add(toVideoResult((StreamInfoItem) item));
             }
         }
         return new ChannelResult(channel.getName(), normalizedUrl,
                 Collections.unmodifiableList(videos));
+    }
+
+    private static VideoResult toVideoResult(StreamInfoItem stream) {
+        return new VideoResult(
+                stream.getUrl(),
+                stream.getName(),
+                stream.getUploaderName(),
+                stream.getUploaderUrl(),
+                stream.getDuration(),
+                bestThumbnailUrl(stream.getThumbnails()),
+                stream.getViewCount());
+    }
+
+    /** يختار أكبر صورة مصغّرة لا يزيد ارتفاعها عن 480 بكسل (وإلا أول صورة متاحة). */
+    private static String bestThumbnailUrl(List<Image> images) {
+        if (images == null || images.isEmpty()) {
+            return null;
+        }
+        String best = null;
+        int bestHeight = -1;
+        String fallback = null;
+        for (Image image : images) {
+            String url = image.getUrl();
+            if (url == null || url.isEmpty()) {
+                continue;
+            }
+            if (fallback == null) {
+                fallback = url;
+            }
+            int height = image.getHeight();
+            if (height > bestHeight && height <= 480) {
+                best = url;
+                bestHeight = height;
+            }
+        }
+        return best != null ? best : fallback;
     }
 
     public static DownloadInfo getProgressiveDownloadInfo(String videoUrl)
@@ -514,14 +539,26 @@ public final class SawnYoutubeExtractor {
         private final String uploader;
         private final String uploaderUrl;
         private final long durationSeconds;
+        private final String thumbnailUrl;
+        private final long viewCount;
 
         private VideoResult(String url, String title, String uploader, String uploaderUrl,
-                long durationSeconds) {
+                long durationSeconds, String thumbnailUrl, long viewCount) {
             this.url = url;
             this.title = title;
             this.uploader = uploader;
             this.uploaderUrl = uploaderUrl;
             this.durationSeconds = durationSeconds;
+            this.thumbnailUrl = thumbnailUrl;
+            this.viewCount = viewCount;
+        }
+
+        public String getThumbnailUrl() {
+            return thumbnailUrl;
+        }
+
+        public long getViewCount() {
+            return viewCount;
         }
 
         public String getUrl() {

@@ -2,52 +2,71 @@
 package com.MuslimMedia.ans.youtube;
 
 import android.app.DownloadManager;
+import android.content.Context;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.database.Cursor;
-import android.graphics.Color;
 import android.net.Uri;
-import android.os.Environment;
 import android.os.Bundle;
+import android.os.Environment;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
 import android.text.InputType;
 import android.util.Log;
-import android.view.Gravity;
+import android.view.LayoutInflater;
+import android.view.View;
 import android.view.inputmethod.EditorInfo;
-import android.widget.Button;
+import android.view.inputmethod.InputMethodManager;
 import android.widget.EditText;
-import android.widget.LinearLayout;
-import android.widget.ScrollView;
+import android.widget.HorizontalScrollView;
 import android.widget.TextView;
-import android.content.Context;
 
-import androidx.appcompat.app.AlertDialog;
+import androidx.activity.OnBackPressedCallback;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.media3.common.MediaItem;
 import androidx.media3.common.PlaybackException;
 import androidx.media3.common.Player;
+import androidx.media3.common.audio.AudioProcessor;
 import androidx.media3.datasource.DefaultDataSource;
 import androidx.media3.datasource.DefaultHttpDataSource;
-import androidx.media3.exoplayer.ExoPlayer;
 import androidx.media3.exoplayer.DefaultRenderersFactory;
+import androidx.media3.exoplayer.ExoPlayer;
 import androidx.media3.exoplayer.audio.AudioSink;
 import androidx.media3.exoplayer.audio.DefaultAudioSink;
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory;
-import androidx.media3.ui.AspectRatioFrameLayout;
 import androidx.media3.ui.PlayerView;
-import androidx.media3.common.audio.AudioProcessor;
+import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
+
+import com.MuslimMedia.ans.R;
+import com.google.android.material.bottomnavigation.BottomNavigationView;
+import com.google.android.material.card.MaterialCardView;
+import com.google.android.material.chip.Chip;
+import com.google.android.material.chip.ChipGroup;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import com.google.android.material.materialswitch.MaterialSwitch;
+import com.google.android.material.progressindicator.LinearProgressIndicator;
 
 import org.schabi.newpipe.extractor.exceptions.ExtractionException;
 
 import java.io.IOException;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicInteger;
 
+/**
+ * شاشة صَوْن · يوتيوب (تصميم Material 3 الجديد).
+ *
+ * منطق التشغيل وإزالة الموسيقى والتكرار A-B والتنزيل كما هو من النسخة السابقة؛
+ * الذي تغيّر هو الواجهة بالكامل (XML بدل الأزرار المبنية بالكود) + قوائم RecyclerView
+ * مع صور مصغّرة وتبويبات سفلية وأنيميشن.
+ */
 @androidx.media3.common.util.UnstableApi
 public final class SawnYoutubeActivity extends AppCompatActivity {
     public static final String EXTRA_URL = "com.MuslimMedia.ans.youtube.URL";
@@ -55,9 +74,18 @@ public final class SawnYoutubeActivity extends AppCompatActivity {
     private static final String PREFERENCES_NAME = "sawn_youtube";
     private static final String INVIDIOUS_INSTANCE_KEY = "invidious_instance";
 
+    private static final int TAB_EXPLORE = 0;
+    private static final int TAB_SUBS = 1;
+    private static final int TAB_DOWNLOADS = 2;
+    private static final int TAB_SETTINGS = 3;
+
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
-    private final AtomicInteger requestSequence = new AtomicInteger();
+    /** عدّاد طلبات القوائم (بحث/قناة) — منفصل عن التشغيل حتى لا يُلغي أحدهما الآخر. */
+    private final AtomicInteger listSequence = new AtomicInteger();
+    /** عدّاد طلبات التشغيل. */
+    private final AtomicInteger playSequence = new AtomicInteger();
     private final ABRepeatLoop abRepeatLoop = new ABRepeatLoop();
+
     private final Runnable repeatLoopTick = new Runnable() {
         @Override
         public void run() {
@@ -78,59 +106,127 @@ public final class SawnYoutubeActivity extends AppCompatActivity {
                     player.pause();
                 }
                 sleepTimerStatus.setText("انتهى المؤقت، أُوقف التشغيل.");
+                chipSleep.setText("مؤقت النوم");
                 return;
             }
-            sleepTimerStatus.setText("يتوقف التشغيل بعد " + formatPosition(remainingMs));
+            String left = formatPosition(remainingMs);
+            sleepTimerStatus.setText("يتوقف التشغيل بعد " + left);
+            chipSleep.setText("النوم · " + left);
             mainHandler.postDelayed(this, Math.min(1000, remainingMs));
         }
     };
+    private final Runnable downloadsRefreshTick = new Runnable() {
+        @Override
+        public void run() {
+            if (currentTab != TAB_DOWNLOADS) {
+                return;
+            }
+            refreshDownloads();
+            mainHandler.postDelayed(this, 1500);
+        }
+    };
+
     private ExecutorService extractionExecutor;
-    private EditText searchInput;
-    private TextView statusView;
-    private LinearLayout resultsContainer;
-    private PlayerView playerView;
-    private ExoPlayer player;
     private DownloadManager downloadManager;
-    private Button downloadCurrentButton;
-    private Button musiclessButton;
+    private ExoPlayer player;
     private MusiclessModels musiclessModels;
     private boolean musiclessEnabled;
     private boolean musiclessEngineLoading;
+    private boolean updatingMusiclessUi;
     private String pendingMusiclessUrl;
     private final MusiclessModels.Listener musiclessModelListener =
             this::onMusiclessModelStatusChanged;
     private String invidiousInstance = "";
     private String currentVideoUrl;
-    private Button markStartButton;
-    private Button markEndButton;
-    private Button clearLoopButton;
-    private TextView sleepTimerStatus;
     private long sleepTimerDeadlineMs;
+    private int currentTab = TAB_EXPLORE;
 
+    // الواجهة
+    private PlayerView playerView;
+    private MaterialCardView playerCard;
+    private View playerLoading;
+    private TextView nowPlaying;
+    private HorizontalScrollView playerToolsScroll;
+    private Chip chipMusicless;
+    private Chip chipMarkA;
+    private Chip chipMarkB;
+    private Chip chipClearLoop;
+    private Chip chipSleep;
+    private Chip chipDownload;
+    private EditText searchInput;
+    private ChipGroup categoryChips;
+    private TextView statusView;
+    private RecyclerView videosRecycler;
+    private View listLoading;
+    private View explorePanel;
+    private View subsPanel;
+    private View downloadsPanel;
+    private View settingsPanel;
+    private RecyclerView subsRecycler;
+    private TextView subsEmpty;
+    private RecyclerView downloadsRecycler;
+    private TextView downloadsEmpty;
+    private MaterialSwitch switchMusicless;
+    private TextView musiclessStatus;
+    private LinearProgressIndicator musiclessProgress;
+    private TextView sleepTimerStatus;
+    private TextView invidiousStatus;
+    private BottomNavigationView bottomNav;
+
+    private SawnAdapters.VideosAdapter videosAdapter;
+    private SawnAdapters.ChannelsAdapter channelsAdapter;
+    private SawnAdapters.DownloadsAdapter downloadsAdapter;
+
+    // ------------------------------------------------------------------ دورة الحياة
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        extractionExecutor = Executors.newSingleThreadExecutor();
-        invidiousInstance = getSharedPreferences(PREFERENCES_NAME, MODE_PRIVATE)
-                .getString(INVIDIOUS_INSTANCE_KEY, "");
+        setContentView(R.layout.activity_sawn_youtube);
+
+        extractionExecutor = Executors.newFixedThreadPool(2);
+        SharedPreferences prefs = getSharedPreferences(PREFERENCES_NAME, MODE_PRIVATE);
+        invidiousInstance = prefs.getString(INVIDIOUS_INSTANCE_KEY, "");
         downloadManager = (DownloadManager) getSystemService(DOWNLOAD_SERVICE);
-        musiclessEnabled = getSharedPreferences(PREFERENCES_NAME, MODE_PRIVATE)
-                .getBoolean("remove_music_enabled", true);
+        musiclessEnabled = prefs.getBoolean("remove_music_enabled", true);
         musiclessModels = MusiclessModels.get(this);
         musiclessModels.addListener(musiclessModelListener);
-        buildScreen();
+
+        bindViews();
+        setupSearch();
+        setupLists();
+        setupCategories();
+        setupPlayerTools();
+        setupSettings();
+        setupBottomNav();
+        setupBackHandling();
         createPlayer();
+        updateMusiclessUi();
+        updateRepeatControls();
+        updateInvidiousStatus();
+        runEntranceAnimation();
 
         String sharedUrl = getIntent().getStringExtra(EXTRA_URL);
         if (SawnYoutubeExtractor.isYoutubeUrl(sharedUrl)) {
             searchInput.setText(sharedUrl);
             openVideo(sharedUrl);
+        } else {
+            loadHome();
+        }
+    }
+
+    @Override
+    protected void onStart() {
+        super.onStart();
+        mainHandler.post(repeatLoopTick);
+        if (currentTab == TAB_DOWNLOADS) {
+            mainHandler.post(downloadsRefreshTick);
         }
     }
 
     @Override
     protected void onStop() {
         mainHandler.removeCallbacks(repeatLoopTick);
+        mainHandler.removeCallbacks(downloadsRefreshTick);
         if (player != null) {
             player.pause();
         }
@@ -138,14 +234,9 @@ public final class SawnYoutubeActivity extends AppCompatActivity {
     }
 
     @Override
-    protected void onStart() {
-        super.onStart();
-        mainHandler.post(repeatLoopTick);
-    }
-
-    @Override
     protected void onDestroy() {
-        requestSequence.incrementAndGet();
+        playSequence.incrementAndGet();
+        listSequence.incrementAndGet();
         mainHandler.removeCallbacksAndMessages(null);
         if (extractionExecutor != null) {
             extractionExecutor.shutdownNow();
@@ -163,45 +254,88 @@ public final class SawnYoutubeActivity extends AppCompatActivity {
         super.onDestroy();
     }
 
-    private void buildScreen() {
-        LinearLayout root = new LinearLayout(this);
-        root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundColor(Color.rgb(18, 18, 18));
-        int padding = dp(12);
-        root.setPadding(padding, padding, padding, padding);
+    @Override
+    public void finish() {
+        super.finish();
+        // رجوع ناعم إلى الشاشة الرئيسية بدل الانتقال الحاد
+        overridePendingTransition(R.anim.sawn_fade_in, R.anim.sawn_exit);
+    }
 
-        LinearLayout titleRow = new LinearLayout(this);
-        titleRow.setGravity(Gravity.CENTER_VERTICAL);
-        Button backButton = new Button(this);
-        backButton.setText("رجوع");
-        backButton.setOnClickListener(view -> finish());
-        titleRow.addView(backButton, new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT));
-        TextView title = new TextView(this);
-        title.setText("يوتيوب · صَوْن");
-        title.setTextColor(Color.WHITE);
-        title.setTextSize(20);
-        title.setPadding(dp(8), 0, 0, 0);
-        titleRow.addView(title, new LinearLayout.LayoutParams(
-                0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
-        root.addView(titleRow);
+    // ------------------------------------------------------------------ ربط الواجهة
+    private void bindViews() {
+        playerView = findViewById(R.id.playerView);
+        playerCard = findViewById(R.id.playerCard);
+        playerLoading = findViewById(R.id.playerLoading);
+        nowPlaying = findViewById(R.id.nowPlaying);
+        playerToolsScroll = findViewById(R.id.playerToolsScroll);
+        chipMusicless = findViewById(R.id.chipMusicless);
+        chipMarkA = findViewById(R.id.chipMarkA);
+        chipMarkB = findViewById(R.id.chipMarkB);
+        chipClearLoop = findViewById(R.id.chipClearLoop);
+        chipSleep = findViewById(R.id.chipSleep);
+        chipDownload = findViewById(R.id.chipDownload);
+        searchInput = findViewById(R.id.searchInput);
+        categoryChips = findViewById(R.id.categoryChips);
+        statusView = findViewById(R.id.statusView);
+        videosRecycler = findViewById(R.id.videosRecycler);
+        listLoading = findViewById(R.id.listLoading);
+        explorePanel = findViewById(R.id.explorePanel);
+        subsPanel = findViewById(R.id.subsPanel);
+        downloadsPanel = findViewById(R.id.downloadsPanel);
+        settingsPanel = findViewById(R.id.settingsPanel);
+        subsRecycler = findViewById(R.id.subsRecycler);
+        subsEmpty = findViewById(R.id.subsEmpty);
+        downloadsRecycler = findViewById(R.id.downloadsRecycler);
+        downloadsEmpty = findViewById(R.id.downloadsEmpty);
+        switchMusicless = findViewById(R.id.switchMusicless);
+        musiclessStatus = findViewById(R.id.musiclessStatus);
+        musiclessProgress = findViewById(R.id.musiclessProgress);
+        sleepTimerStatus = findViewById(R.id.sleepTimerStatus);
+        invidiousStatus = findViewById(R.id.invidiousStatus);
+        bottomNav = findViewById(R.id.bottomNav);
 
-        LinearLayout searchRow = new LinearLayout(this);
-        searchRow.setGravity(Gravity.CENTER_VERTICAL);
-        searchInput = new EditText(this);
-        searchInput.setSingleLine(true);
-        searchInput.setInputType(InputType.TYPE_CLASS_TEXT);
-        searchInput.setImeOptions(EditorInfo.IME_ACTION_SEARCH);
-        searchInput.setHint("ابحث في يوتيوب أو ألصق رابط فيديو");
-        searchInput.setTextColor(Color.WHITE);
-        searchInput.setHintTextColor(Color.LTGRAY);
-        searchRow.addView(searchInput, new LinearLayout.LayoutParams(
-                0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
-        Button searchButton = new Button(this);
-        searchButton.setText("بحث");
-        searchButton.setOnClickListener(view -> submitSearch());
-        searchRow.addView(searchButton);
-        root.addView(searchRow);
+        findViewById(R.id.btnBack).setOnClickListener(view -> finish());
+    }
+
+    private void runEntranceAnimation() {
+        View[] views = {
+                findViewById(R.id.headerRow),
+                findViewById(R.id.searchBar),
+                findViewById(R.id.chipsScroll),
+                statusView
+        };
+        for (int i = 0; i < views.length; i++) {
+            View view = views[i];
+            view.setAlpha(0f);
+            view.setTranslationY(dp(18));
+            view.animate().alpha(1f).translationY(0f)
+                    .setStartDelay(60L * i).setDuration(380L).start();
+        }
+        // ابدأ من اليمين (اتجاه القراءة العربي)
+        scrollToRight(findViewById(R.id.chipsScroll));
+    }
+
+    private void scrollToRight(final View scroll) {
+        scroll.post(() -> ((HorizontalScrollView) scroll).fullScroll(View.FOCUS_RIGHT));
+    }
+
+    private void setupBackHandling() {
+        getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
+            @Override
+            public void handleOnBackPressed() {
+                if (currentTab != TAB_EXPLORE) {
+                    bottomNav.setSelectedItemId(R.id.nav_explore);
+                } else if (playerCard.getVisibility() == View.VISIBLE) {
+                    hidePlayer();
+                } else {
+                    finish();
+                }
+            }
+        });
+    }
+
+    // ------------------------------------------------------------------ البحث والفئات
+    private void setupSearch() {
         searchInput.setOnEditorActionListener((view, actionId, event) -> {
             if (actionId == EditorInfo.IME_ACTION_SEARCH) {
                 submitSearch();
@@ -209,114 +343,318 @@ public final class SawnYoutubeActivity extends AppCompatActivity {
             }
             return false;
         });
-
-        LinearLayout libraryActions = new LinearLayout(this);
-        libraryActions.setGravity(Gravity.CENTER);
-        Button subscriptionsButton = new Button(this);
-        subscriptionsButton.setText("اشتراكاتي");
-        subscriptionsButton.setOnClickListener(view -> showSubscriptions());
-        libraryActions.addView(subscriptionsButton, new LinearLayout.LayoutParams(
-                0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
-        Button islamicCatalogButton = new Button(this);
-        islamicCatalogButton.setText("قرآن ودروس");
-        islamicCatalogButton.setOnClickListener(view -> showIslamicCatalog());
-        libraryActions.addView(islamicCatalogButton, new LinearLayout.LayoutParams(
-                0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
-        Button downloadsButton = new Button(this);
-        downloadsButton.setText("التنزيلات");
-        downloadsButton.setOnClickListener(view -> showDownloads());
-        libraryActions.addView(downloadsButton, new LinearLayout.LayoutParams(
-                0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
-        root.addView(libraryActions);
-
-        musiclessButton = new Button(this);
-        musiclessButton.setOnClickListener(view -> toggleMusicless());
-        root.addView(musiclessButton);
-        updateMusiclessButton();
-
-        Button invidiousButton = new Button(this);
-        invidiousButton.setText("إعداد بديل اختياري (Invidious)");
-        invidiousButton.setOnClickListener(view -> showInvidiousSettings());
-        root.addView(invidiousButton);
-
-        TextView mahjoobNotice = new TextView(this);
-        mahjoobNotice.setText(
-                "تنبيه: التصفية الذكية الحالية تعمل في تبويبات WebView فقط، ولا تشمل مشغّل "
-                        + "يوتيوب الأصلي في هذه المرحلة.");
-        mahjoobNotice.setTextColor(Color.LTGRAY);
-        mahjoobNotice.setTextSize(12);
-        mahjoobNotice.setPadding(0, dp(4), 0, dp(8));
-        root.addView(mahjoobNotice);
-
-        playerView = new PlayerView(this);
-        playerView.setUseController(true);
-        playerView.setResizeMode(AspectRatioFrameLayout.RESIZE_MODE_FIT);
-        playerView.setVisibility(android.view.View.GONE);
-        root.addView(playerView, new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, dp(230)));
-
-        TextView coverageNotice = new TextView(this);
-        coverageNotice.setText("تنبيه: تغطية الأشخاص عبر Mahjoob لا تعمل على مشغل يوتيوب الأصلي بعد.");
-        coverageNotice.setTextColor(Color.LTGRAY);
-        coverageNotice.setTextSize(12);
-        root.addView(coverageNotice);
-
-        downloadCurrentButton = new Button(this);
-        downloadCurrentButton.setText("تنزيل الفيديو الأصلي");
-        downloadCurrentButton.setVisibility(android.view.View.GONE);
-        downloadCurrentButton.setOnClickListener(view -> {
-            if (currentVideoUrl != null) {
-                enqueueVideoDownload(currentVideoUrl, null);
-            }
-        });
-        root.addView(downloadCurrentButton);
-
-        LinearLayout repeatControls = new LinearLayout(this);
-        repeatControls.setGravity(Gravity.CENTER);
-        markStartButton = new Button(this);
-        markStartButton.setText("تحديد A");
-        markStartButton.setOnClickListener(view -> markLoopStart());
-        repeatControls.addView(markStartButton, new LinearLayout.LayoutParams(
-                0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
-        markEndButton = new Button(this);
-        markEndButton.setText("تحديد B");
-        markEndButton.setOnClickListener(view -> markLoopEnd());
-        repeatControls.addView(markEndButton, new LinearLayout.LayoutParams(
-                0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
-        clearLoopButton = new Button(this);
-        clearLoopButton.setText("إلغاء");
-        clearLoopButton.setOnClickListener(view -> clearLoop());
-        repeatControls.addView(clearLoopButton, new LinearLayout.LayoutParams(
-                0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
-        root.addView(repeatControls);
-        updateRepeatControls();
-
-        Button sleepTimerButton = new Button(this);
-        sleepTimerButton.setText("مؤقت النوم");
-        sleepTimerButton.setOnClickListener(view -> showSleepTimerOptions());
-        root.addView(sleepTimerButton);
-        sleepTimerStatus = new TextView(this);
-        sleepTimerStatus.setTextColor(Color.LTGRAY);
-        sleepTimerStatus.setTextSize(12);
-        root.addView(sleepTimerStatus);
-
-        statusView = new TextView(this);
-        statusView.setText("ابحث عن فيديو أو ألصق رابطه للبدء.");
-        statusView.setTextColor(Color.WHITE);
-        statusView.setTextSize(14);
-        statusView.setPadding(0, dp(8), 0, dp(8));
-        root.addView(statusView);
-
-        ScrollView resultsScroll = new ScrollView(this);
-        resultsContainer = new LinearLayout(this);
-        resultsContainer.setOrientation(LinearLayout.VERTICAL);
-        resultsScroll.addView(resultsContainer);
-        root.addView(resultsScroll, new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, 0, 1));
-
-        setContentView(root);
+        findViewById(R.id.btnSearch).setOnClickListener(view -> submitSearch());
     }
 
+    private void setupCategories() {
+        List<IslamicContentCatalog.Entry> entries = IslamicContentCatalog.entries();
+        LayoutInflater inflater = LayoutInflater.from(this);
+        // نضيفها بترتيب معكوس: أول عنصر يظهر في أقصى اليمين
+        for (int index = entries.size() - 1; index >= 0; index--) {
+            IslamicContentCatalog.Entry entry = entries.get(index);
+            Chip chip = (Chip) inflater.inflate(R.layout.item_category_chip, categoryChips, false);
+            chip.setId(View.generateViewId());
+            chip.setText(entry.getName());
+            chip.setTag(entry.getSearchQuery());
+            categoryChips.addView(chip);
+        }
+        categoryChips.setOnCheckedStateChangeListener((group, checkedIds) -> {
+            if (checkedIds.isEmpty()) {
+                return;
+            }
+            Chip chip = group.findViewById(checkedIds.get(0));
+            if (chip != null && chip.getTag() instanceof String) {
+                String query = (String) chip.getTag();
+                searchInput.setText(query);
+                search(query);
+            }
+        });
+    }
+
+    /** الصفحة الرئيسية: أول فئة (تلاوات القرآن) تُحمَّل تلقائيًا. */
+    private void loadHome() {
+        if (categoryChips.getChildCount() > 0) {
+            // أول فئة = آخر عنصر مُضاف (أقصى اليمين)
+            View first = categoryChips.getChildAt(categoryChips.getChildCount() - 1);
+            categoryChips.check(first.getId());
+        }
+    }
+
+    private void submitSearch() {
+        String query = searchInput.getText().toString().trim();
+        hideKeyboard();
+        if (query.isEmpty()) {
+            setStatus("أدخل عبارة بحث أو رابط يوتيوب.");
+            return;
+        }
+        if (SawnYoutubeExtractor.isYoutubeUrl(query)) {
+            openVideo(query);
+        } else if (query.startsWith("http://") || query.startsWith("https://")) {
+            setStatus("يدعم هذا التبويب روابط يوتيوب فقط.");
+        } else {
+            categoryChips.clearCheck();
+            search(query);
+        }
+    }
+
+    private void hideKeyboard() {
+        InputMethodManager imm = (InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE);
+        if (imm != null) {
+            imm.hideSoftInputFromWindow(searchInput.getWindowToken(), 0);
+        }
+    }
+
+    private void setStatus(String text) {
+        statusView.setText(text);
+        statusView.setVisibility(text == null || text.isEmpty() ? View.GONE : View.VISIBLE);
+    }
+
+    // ------------------------------------------------------------------ القوائم
+    private void setupLists() {
+        videosAdapter = new SawnAdapters.VideosAdapter(new SawnAdapters.VideoListener() {
+            @Override
+            public void onOpen(SawnYoutubeExtractor.VideoResult video) {
+                openVideo(video.getUrl());
+            }
+
+            @Override
+            public void onToggleSubscribe(SawnYoutubeExtractor.VideoResult video) {
+                toggleSubscription(video);
+            }
+
+            @Override
+            public void onDownload(SawnYoutubeExtractor.VideoResult video) {
+                enqueueVideoDownload(video.getUrl(), video.getTitle());
+            }
+
+            @Override
+            public boolean isSubscribed(SawnYoutubeExtractor.VideoResult video) {
+                return isChannelSubscribed(video.getUploaderUrl());
+            }
+        });
+        videosRecycler.setLayoutManager(new LinearLayoutManager(this));
+        videosRecycler.setAdapter(videosAdapter);
+
+        channelsAdapter = new SawnAdapters.ChannelsAdapter(new SawnAdapters.ChannelListener() {
+            @Override
+            public void onOpen(YouTubeSubscriptionStore.Subscription subscription) {
+                bottomNav.setSelectedItemId(R.id.nav_explore);
+                categoryChips.clearCheck();
+                loadChannel(subscription.getUrl());
+            }
+
+            @Override
+            public void onRemove(YouTubeSubscriptionStore.Subscription subscription) {
+                try {
+                    YouTubeSubscriptionStore.remove(SawnYoutubeActivity.this,
+                            subscription.getUrl());
+                    refreshSubscriptions();
+                    videosAdapter.refreshSubscriptionIcons();
+                } catch (IllegalArgumentException | IllegalStateException error) {
+                    Log.e(TAG, "Could not remove YouTube subscription", error);
+                    setStatus("تعذّرت إزالة الاشتراك.");
+                }
+            }
+        });
+        subsRecycler.setLayoutManager(new LinearLayoutManager(this));
+        subsRecycler.setAdapter(channelsAdapter);
+
+        downloadsAdapter = new SawnAdapters.DownloadsAdapter(new SawnAdapters.DownloadListener() {
+            @Override
+            public void onOpen(long id) {
+                openDownloadedFile(id);
+            }
+
+            @Override
+            public void onDelete(long id) {
+                if (downloadManager != null) {
+                    downloadManager.remove(id);
+                    refreshDownloads();
+                }
+            }
+        });
+        downloadsRecycler.setLayoutManager(new LinearLayoutManager(this));
+        downloadsRecycler.setAdapter(downloadsAdapter);
+    }
+
+    private void setListLoading(boolean loading) {
+        listLoading.setVisibility(loading ? View.VISIBLE : View.GONE);
+    }
+
+    private void search(String query) {
+        final int requestId = listSequence.incrementAndGet();
+        videosAdapter.submit(Collections.<SawnYoutubeExtractor.VideoResult>emptyList());
+        setListLoading(true);
+        setStatus("جارٍ البحث في يوتيوب…");
+        extractionExecutor.execute(() -> {
+            try {
+                List<SawnYoutubeExtractor.VideoResult> results =
+                        SawnYoutubeExtractor.search(query);
+                mainHandler.post(() -> {
+                    if (requestId == listSequence.get()) {
+                        showResults(results, null);
+                    }
+                });
+            } catch (IOException | ExtractionException | RuntimeException error) {
+                Log.e(TAG, "YouTube search failed", error);
+                mainHandler.post(() -> {
+                    if (requestId == listSequence.get()) {
+                        setListLoading(false);
+                        setStatus("تعذّر البحث: " + readableError(error));
+                    }
+                });
+            }
+        });
+    }
+
+    private void showResults(List<SawnYoutubeExtractor.VideoResult> results, String headline) {
+        setListLoading(false);
+        videosAdapter.submit(results);
+        if (results.isEmpty()) {
+            setStatus("لم يُعثر على فيديوهات.");
+            return;
+        }
+        setStatus(headline != null ? headline : "عدد النتائج: " + results.size());
+        videosRecycler.scheduleLayoutAnimation();
+    }
+
+    private void loadChannel(String channelUrl) {
+        final int requestId = listSequence.incrementAndGet();
+        videosAdapter.submit(Collections.<SawnYoutubeExtractor.VideoResult>emptyList());
+        setListLoading(true);
+        setStatus("جارٍ تحميل أحدث فيديوهات القناة…");
+        extractionExecutor.execute(() -> {
+            try {
+                SawnYoutubeExtractor.ChannelResult channel =
+                        SawnYoutubeExtractor.getChannelVideos(channelUrl);
+                mainHandler.post(() -> {
+                    if (requestId == listSequence.get()) {
+                        showResults(channel.getVideos(), "أحدث فيديوهات: " + channel.getName());
+                    }
+                });
+            } catch (IOException | ExtractionException | RuntimeException error) {
+                Log.e(TAG, "Could not load subscribed YouTube channel " + channelUrl, error);
+                mainHandler.post(() -> {
+                    if (requestId == listSequence.get()) {
+                        setListLoading(false);
+                        setStatus("تعذّر تحميل القناة: " + readableError(error));
+                    }
+                });
+            }
+        });
+    }
+
+    // ------------------------------------------------------------------ الاشتراكات
+    private boolean isChannelUrl(String url) {
+        try {
+            YouTubeSubscriptionStore.normalizeChannelUrl(url);
+            return true;
+        } catch (IllegalArgumentException invalidUrl) {
+            return false;
+        }
+    }
+
+    private boolean isChannelSubscribed(String url) {
+        if (url == null || !isChannelUrl(url)) {
+            return false;
+        }
+        try {
+            String normalized = YouTubeSubscriptionStore.normalizeChannelUrl(url);
+            for (YouTubeSubscriptionStore.Subscription item
+                    : YouTubeSubscriptionStore.getAll(this)) {
+                if (item.getUrl().equalsIgnoreCase(normalized)) {
+                    return true;
+                }
+            }
+        } catch (IllegalArgumentException | IllegalStateException ignored) {
+            // بيانات تالفة: نعتبر القناة غير مشترَك بها
+        }
+        return false;
+    }
+
+    private void toggleSubscription(SawnYoutubeExtractor.VideoResult video) {
+        String url = video.getUploaderUrl();
+        if (url == null || !isChannelUrl(url)) {
+            setStatus("لا يتوفر رابط قناة لهذا الفيديو.");
+            return;
+        }
+        try {
+            if (isChannelSubscribed(url)) {
+                YouTubeSubscriptionStore.remove(this, url);
+                setStatus("أُلغي الاشتراك بالقناة.");
+            } else {
+                YouTubeSubscriptionStore.add(this, video.getUploader(), url);
+                setStatus("تمت إضافة القناة إلى اشتراكاتك.");
+            }
+            videosAdapter.refreshSubscriptionIcons();
+        } catch (IllegalArgumentException | IllegalStateException error) {
+            Log.e(TAG, "Could not update YouTube subscription", error);
+            setStatus("تعذّر تحديث الاشتراك: " + readableError(error));
+        }
+    }
+
+    private void refreshSubscriptions() {
+        try {
+            List<YouTubeSubscriptionStore.Subscription> subscriptions =
+                    YouTubeSubscriptionStore.getAll(this);
+            channelsAdapter.submit(subscriptions);
+            subsEmpty.setVisibility(subscriptions.isEmpty() ? View.VISIBLE : View.GONE);
+            subsRecycler.scheduleLayoutAnimation();
+        } catch (IllegalStateException error) {
+            Log.e(TAG, "Could not read YouTube subscriptions", error);
+            channelsAdapter.submit(new ArrayList<YouTubeSubscriptionStore.Subscription>());
+            subsEmpty.setText("تعذّر قراءة الاشتراكات المحفوظة.");
+            subsEmpty.setVisibility(View.VISIBLE);
+        }
+    }
+
+    // ------------------------------------------------------------------ التبويبات السفلية
+    private void setupBottomNav() {
+        bottomNav.setSelectedItemId(R.id.nav_explore);
+        bottomNav.setOnItemSelectedListener(item -> {
+            int id = item.getItemId();
+            if (id == R.id.nav_explore) {
+                selectTab(TAB_EXPLORE);
+            } else if (id == R.id.nav_subs) {
+                selectTab(TAB_SUBS);
+            } else if (id == R.id.nav_downloads) {
+                selectTab(TAB_DOWNLOADS);
+            } else if (id == R.id.nav_settings) {
+                selectTab(TAB_SETTINGS);
+            }
+            return true;
+        });
+    }
+
+    private void selectTab(int tab) {
+        currentTab = tab;
+        View[] panels = {explorePanel, subsPanel, downloadsPanel, settingsPanel};
+        for (int index = 0; index < panels.length; index++) {
+            View panel = panels[index];
+            if (index == tab) {
+                if (panel.getVisibility() != View.VISIBLE) {
+                    panel.setAlpha(0f);
+                    panel.setTranslationY(dp(14));
+                    panel.setVisibility(View.VISIBLE);
+                    panel.animate().alpha(1f).translationY(0f).setDuration(240L).start();
+                }
+            } else {
+                panel.animate().cancel();
+                panel.setAlpha(1f);
+                panel.setTranslationY(0f);
+                panel.setVisibility(View.GONE);
+            }
+        }
+        mainHandler.removeCallbacks(downloadsRefreshTick);
+        if (tab == TAB_SUBS) {
+            refreshSubscriptions();
+        } else if (tab == TAB_DOWNLOADS) {
+            refreshDownloads();
+            mainHandler.postDelayed(downloadsRefreshTick, 1500);
+        }
+    }
+
+    // ------------------------------------------------------------------ المشغّل
     private void createPlayer() {
         DefaultHttpDataSource.Factory httpDataSource = new DefaultHttpDataSource.Factory()
                 .setUserAgent(SawnYoutubeExtractor.USER_AGENT)
@@ -347,35 +685,151 @@ public final class SawnYoutubeActivity extends AppCompatActivity {
             }
 
             @Override
+            public void onPlaybackStateChanged(int playbackState) {
+                boolean buffering = playbackState == Player.STATE_BUFFERING;
+                playerLoading.setVisibility(buffering ? View.VISIBLE : View.GONE);
+            }
+
+            @Override
             public void onPlayerError(PlaybackException error) {
                 Log.e(TAG, "YouTube playback failed", error);
-                statusView.setText("تعذّر التشغيل: " + error.getErrorCodeName());
+                playerLoading.setVisibility(View.GONE);
+                setStatus("تعذّر التشغيل: " + error.getErrorCodeName());
+            }
+        });
+    }
+
+    private void showPlayer() {
+        if (playerCard.getVisibility() != View.VISIBLE) {
+            // نسبة 16:9 حسب عرض الشاشة
+            int width = getResources().getDisplayMetrics().widthPixels - dp(32);
+            playerCard.getLayoutParams().height = Math.round(width * 9f / 16f);
+            playerCard.setAlpha(0f);
+            playerCard.setTranslationY(-dp(20));
+            playerCard.setVisibility(View.VISIBLE);
+            playerCard.animate().alpha(1f).translationY(0f).setDuration(320L).start();
+        }
+        nowPlaying.setVisibility(View.VISIBLE);
+        if (playerToolsScroll.getVisibility() != View.VISIBLE) {
+            playerToolsScroll.setAlpha(0f);
+            playerToolsScroll.setVisibility(View.VISIBLE);
+            playerToolsScroll.animate().alpha(1f).setDuration(320L).start();
+            scrollToRight(playerToolsScroll);
+        }
+    }
+
+    private void hidePlayer() {
+        playSequence.incrementAndGet();
+        if (player != null) {
+            player.stop();
+            player.clearMediaItems();
+        }
+        currentVideoUrl = null;
+        pendingMusiclessUrl = null;
+        playerCard.setVisibility(View.GONE);
+        nowPlaying.setVisibility(View.GONE);
+        playerToolsScroll.setVisibility(View.GONE);
+        playerLoading.setVisibility(View.GONE);
+        videosAdapter.setPlayingUrl(null);
+        clearLoop();
+    }
+
+    private void openVideo(String url) {
+        if (!SawnYoutubeExtractor.isYoutubeUrl(url)) {
+            setStatus("رابط فيديو يوتيوب غير مدعوم.");
+            return;
+        }
+        currentVideoUrl = url;
+        videosAdapter.setPlayingUrl(url);
+        showPlayer();
+        if (musiclessEnabled && (musiclessModels.status != MusiclessModels.Status.READY
+                || !MusiclessSeparator.isReady())) {
+            pendingMusiclessUrl = url;
+            nowPlaying.setText("جارٍ تجهيز إزالة الموسيقى…");
+            musiclessModels.start();
+            onMusiclessModelStatusChanged();
+            return;
+        }
+        pendingMusiclessUrl = null;
+        clearLoop();
+        final int requestId = playSequence.incrementAndGet();
+        final String configuredInstance = invidiousInstance;
+        nowPlaying.setText("جارٍ تحميل الفيديو…");
+        playerLoading.setVisibility(View.VISIBLE);
+        extractionExecutor.execute(() -> {
+            try {
+                SawnYoutubeExtractor.PlaybackInfo playback =
+                        SawnYoutubeExtractor.getPlaybackInfo(url, configuredInstance);
+                mainHandler.post(() -> {
+                    if (requestId != playSequence.get() || player == null) {
+                        return;
+                    }
+                    String uploader = playback.getUploader() == null
+                            ? "" : "\n" + playback.getUploader();
+                    nowPlaying.setText(playback.getTitle() + uploader);
+                    MediaItem.Builder mediaItem = new MediaItem.Builder()
+                            .setUri(playback.getStreamUrl());
+                    if (playback.getMimeType() != null) {
+                        mediaItem.setMimeType(playback.getMimeType());
+                    }
+                    player.setMediaItem(mediaItem.build());
+                    updateRepeatControls();
+                    player.prepare();
+                    player.play();
+                });
+            } catch (IOException | ExtractionException | RuntimeException error) {
+                Log.e(TAG, "YouTube video extraction failed for " + url, error);
+                mainHandler.post(() -> {
+                    if (requestId == playSequence.get()) {
+                        String message = "تعذّر تحميل الفيديو: " + readableError(error);
+                        if (configuredInstance.isEmpty()) {
+                            message += "\nإذا تعذّر التشغيل المباشر، يمكنك إعداد خادم Invidious "
+                                    + "من تبويب الإعدادات.";
+                        }
+                        setStatus(message);
+                        hidePlayer();
+                    }
+                });
+            }
+        });
+    }
+
+    // ------------------------------------------------------------------ أدوات المشغّل
+    private void setupPlayerTools() {
+        chipMusicless.setOnClickListener(view -> toggleMusicless());
+        chipMarkA.setOnClickListener(view -> markLoopStart());
+        chipMarkB.setOnClickListener(view -> markLoopEnd());
+        chipClearLoop.setOnClickListener(view -> clearLoop());
+        chipSleep.setOnClickListener(view -> showSleepTimerOptions());
+        chipDownload.setOnClickListener(view -> {
+            if (currentVideoUrl != null) {
+                enqueueVideoDownload(currentVideoUrl, null);
             }
         });
     }
 
     private void markLoopStart() {
         if (player == null || player.getMediaItemCount() == 0) {
-            statusView.setText("شغّل فيديو أولًا لتحديد بداية المقطع.");
+            setStatus("شغّل فيديو أولًا لتحديد بداية المقطع.");
             return;
         }
         abRepeatLoop.markStart(player.getCurrentPosition());
         updateRepeatControls();
-        statusView.setText("تم تحديد بداية المقطع A عند " + formatPosition(abRepeatLoop.getStartMs())
+        setStatus("تم تحديد بداية المقطع A عند " + formatPosition(abRepeatLoop.getStartMs())
                 + ". انتقل إلى النهاية وحدد B.");
     }
 
     private void markLoopEnd() {
         if (player == null || player.getMediaItemCount() == 0) {
-            statusView.setText("شغّل فيديو أولًا لتحديد نهاية المقطع.");
+            setStatus("شغّل فيديو أولًا لتحديد نهاية المقطع.");
             return;
         }
         if (!abRepeatLoop.markEnd(player.getCurrentPosition())) {
-            statusView.setText("حدد A أولًا، واجعل المقطع بين A وB نصف ثانية على الأقل.");
+            setStatus("حدد A أولًا، واجعل المقطع بين A وB نصف ثانية على الأقل.");
             return;
         }
         updateRepeatControls();
-        statusView.setText("يتكرر المقطع من " + formatPosition(abRepeatLoop.getStartMs())
+        setStatus("يتكرر المقطع من " + formatPosition(abRepeatLoop.getStartMs())
                 + " إلى " + formatPosition(abRepeatLoop.getEndMs()) + ".");
     }
 
@@ -384,9 +838,25 @@ public final class SawnYoutubeActivity extends AppCompatActivity {
         updateRepeatControls();
     }
 
+    private void updateRepeatControls() {
+        if (chipMarkA == null) {
+            return;
+        }
+        boolean hasVideo = player != null && player.getMediaItemCount() > 0;
+        boolean hasStart = abRepeatLoop.getStartMs() >= 0;
+        chipMarkA.setEnabled(hasVideo);
+        chipMarkB.setEnabled(hasVideo && hasStart);
+        chipClearLoop.setEnabled(abRepeatLoop.isEnabled() || hasStart);
+        chipMarkA.setText(hasStart ? "A · " + formatPosition(abRepeatLoop.getStartMs())
+                : "تحديد A");
+        chipMarkB.setText(abRepeatLoop.isEnabled()
+                ? "B · " + formatPosition(abRepeatLoop.getEndMs()) : "تحديد B");
+    }
+
+    // ------------------------------------------------------------------ مؤقت النوم
     private void showSleepTimerOptions() {
         String[] durations = {"15 دقيقة", "30 دقيقة", "45 دقيقة", "60 دقيقة"};
-        new AlertDialog.Builder(this)
+        new MaterialAlertDialogBuilder(this)
                 .setTitle("إيقاف التشغيل بعد")
                 .setItems(durations, (dialog, which) ->
                         startSleepTimer((which + 1L) * 15 * 60 * 1000))
@@ -405,444 +875,19 @@ public final class SawnYoutubeActivity extends AppCompatActivity {
         mainHandler.removeCallbacks(sleepTimerTick);
         sleepTimerDeadlineMs = 0;
         sleepTimerStatus.setText("تم إلغاء مؤقت النوم.");
+        chipSleep.setText("مؤقت النوم");
     }
 
-    private void updateRepeatControls() {
-        boolean hasVideo = player != null && player.getMediaItemCount() > 0;
-        if (markStartButton != null) {
-            markStartButton.setEnabled(hasVideo);
-            markEndButton.setEnabled(hasVideo && abRepeatLoop.getStartMs() >= 0);
-            clearLoopButton.setEnabled(abRepeatLoop.isEnabled()
-                    || abRepeatLoop.getStartMs() >= 0);
-        }
-    }
-
-    private void submitSearch() {
-        String query = searchInput.getText().toString().trim();
-        if (query.isEmpty()) {
-            statusView.setText("أدخل عبارة بحث أو رابط يوتيوب.");
-            return;
-        }
-        if (SawnYoutubeExtractor.isYoutubeUrl(query)) {
-            openVideo(query);
-        } else if (query.startsWith("http://") || query.startsWith("https://")) {
-            statusView.setText("يدعم هذا التبويب روابط يوتيوب فقط.");
-        } else {
-            search(query);
-        }
-    }
-
-    private void search(String query) {
-        final int requestId = requestSequence.incrementAndGet();
-        resultsContainer.removeAllViews();
-        statusView.setText("جارٍ البحث في يوتيوب…");
-        extractionExecutor.execute(() -> {
-            try {
-                List<SawnYoutubeExtractor.VideoResult> results =
-                        SawnYoutubeExtractor.search(query);
-                mainHandler.post(() -> {
-                    if (requestId == requestSequence.get()) {
-                        showResults(results);
-                    }
-                });
-            } catch (IOException | ExtractionException | RuntimeException error) {
-                Log.e(TAG, "YouTube search failed", error);
-                mainHandler.post(() -> {
-                    if (requestId == requestSequence.get()) {
-                        statusView.setText("تعذّر البحث: " + readableError(error));
-                    }
-                });
-            }
-        });
-    }
-
-    private void showResults(List<SawnYoutubeExtractor.VideoResult> results) {
-        resultsContainer.removeAllViews();
-        if (results.isEmpty()) {
-            statusView.setText("لم يُعثر على فيديوهات.");
-            return;
-        }
-        statusView.setText("عدد النتائج: " + results.size());
-        for (SawnYoutubeExtractor.VideoResult result : results) {
-            addVideoResult(result);
-        }
-    }
-
-    private void addVideoResult(SawnYoutubeExtractor.VideoResult result) {
-        LinearLayout card = new LinearLayout(this);
-        card.setOrientation(LinearLayout.VERTICAL);
-        card.setPadding(dp(8), dp(8), dp(8), dp(8));
-        card.setBackgroundResource(android.R.drawable.list_selector_background);
-
-        TextView item = new TextView(this);
-        String uploader = result.getUploader() == null ? "" : result.getUploader();
-        item.setText(result.getTitle() + "\n" + uploader + " · "
-                + formatDuration(result.getDurationSeconds()));
-        item.setTextColor(Color.WHITE);
-        item.setTextSize(16);
-        item.setOnClickListener(view -> openVideo(result.getUrl()));
-        card.addView(item, new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
-
-        LinearLayout actions = new LinearLayout(this);
-        actions.setGravity(Gravity.END);
-        String uploaderUrl = result.getUploaderUrl();
-        if (isChannelUrl(uploaderUrl)) {
-            Button subscribeButton = new Button(this);
-            subscribeButton.setText("اشتراك بالقناة");
-            subscribeButton.setOnClickListener(view ->
-                    addSubscription(result.getUploader(), uploaderUrl));
-            actions.addView(subscribeButton);
-        }
-        Button downloadButton = new Button(this);
-        downloadButton.setText("تنزيل الأصل");
-        downloadButton.setOnClickListener(view -> enqueueVideoDownload(result.getUrl(), result.getTitle()));
-        actions.addView(downloadButton);
-        card.addView(actions);
-        resultsContainer.addView(card, new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
-    }
-
-    private boolean isChannelUrl(String url) {
-        try {
-            YouTubeSubscriptionStore.normalizeChannelUrl(url);
-            return true;
-        } catch (IllegalArgumentException invalidUrl) {
-            return false;
-        }
-    }
-
-    private void addSubscription(String name, String url) {
-        try {
-            YouTubeSubscriptionStore.add(this, name, url);
-            statusView.setText("تمت إضافة القناة إلى اشتراكاتك.");
-        } catch (IllegalArgumentException | IllegalStateException error) {
-            Log.e(TAG, "Could not save YouTube subscription", error);
-            statusView.setText("تعذّر حفظ الاشتراك: " + readableError(error));
-        }
-    }
-
-    private void showSubscriptions() {
-        List<YouTubeSubscriptionStore.Subscription> subscriptions;
-        try {
-            subscriptions = YouTubeSubscriptionStore.getAll(this);
-        } catch (IllegalStateException error) {
-            Log.e(TAG, "Could not read YouTube subscriptions", error);
-            statusView.setText("تعذّر قراءة الاشتراكات المحفوظة.");
-            return;
-        }
-        LinearLayout list = new LinearLayout(this);
-        list.setOrientation(LinearLayout.VERTICAL);
-        if (subscriptions.isEmpty()) {
-            TextView empty = new TextView(this);
-            empty.setText("لا توجد اشتراكات محفوظة. أضف قناة من نتائج البحث.");
-            empty.setPadding(dp(16), dp(16), dp(16), dp(16));
-            list.addView(empty);
-        }
-        ScrollView scrollView = new ScrollView(this);
-        scrollView.addView(list);
-        AlertDialog dialog = new AlertDialog.Builder(this)
-                .setTitle("اشتراكات يوتيوب")
-                .setView(scrollView)
-                .setNegativeButton("إغلاق", null)
-                .create();
-        for (YouTubeSubscriptionStore.Subscription subscription : subscriptions) {
-            LinearLayout row = new LinearLayout(this);
-            row.setGravity(Gravity.CENTER_VERTICAL);
-            TextView channel = new TextView(this);
-            channel.setText(subscription.getName());
-            channel.setTextSize(16);
-            channel.setPadding(dp(12), dp(8), dp(8), dp(8));
-            channel.setOnClickListener(view -> {
-                dialog.dismiss();
-                loadChannel(subscription.getUrl());
-            });
-            row.addView(channel, new LinearLayout.LayoutParams(
-                    0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
-            Button remove = new Button(this);
-            remove.setText("إزالة");
-            remove.setOnClickListener(view -> {
-                try {
-                    YouTubeSubscriptionStore.remove(this, subscription.getUrl());
-                    dialog.dismiss();
-                    showSubscriptions();
-                } catch (IllegalArgumentException | IllegalStateException error) {
-                    Log.e(TAG, "Could not remove YouTube subscription", error);
-                    statusView.setText("تعذّرت إزالة الاشتراك.");
-                }
-            });
-            row.addView(remove);
-            list.addView(row);
-        }
-        dialog.show();
-    }
-
-    private void loadChannel(String channelUrl) {
-        final int requestId = requestSequence.incrementAndGet();
-        resultsContainer.removeAllViews();
-        statusView.setText("جارٍ تحميل أحدث فيديوهات القناة…");
-        extractionExecutor.execute(() -> {
-            try {
-                SawnYoutubeExtractor.ChannelResult channel =
-                        SawnYoutubeExtractor.getChannelVideos(channelUrl);
-                mainHandler.post(() -> {
-                    if (requestId == requestSequence.get()) {
-                        statusView.setText("أحدث فيديوهات: " + channel.getName());
-                        showResults(channel.getVideos());
-                    }
-                });
-            } catch (IOException | ExtractionException | RuntimeException error) {
-                Log.e(TAG, "Could not load subscribed YouTube channel " + channelUrl, error);
-                mainHandler.post(() -> {
-                    if (requestId == requestSequence.get()) {
-                        statusView.setText("تعذّر تحميل القناة: " + readableError(error));
-                    }
-                });
-            }
-        });
-    }
-
-    private void showIslamicCatalog() {
-        List<IslamicContentCatalog.Entry> entries = IslamicContentCatalog.entries();
-        String[] names = new String[entries.size()];
-        for (int index = 0; index < entries.size(); index++) {
-            names[index] = entries.get(index).getName();
-        }
-        new AlertDialog.Builder(this)
-                .setTitle("قرآن ودروس · بحث يوتيوب")
-                .setMessage("هذه قائمة مصادر وعبارات بحث في يوتيوب، وليست كتالوج إضافات.")
-                .setItems(names, (dialog, index) -> {
-                    String query = entries.get(index).getSearchQuery();
-                    searchInput.setText(query);
-                    search(query);
-                })
-                .setNegativeButton("إغلاق", null)
-                .show();
-    }
-
-    private void enqueueVideoDownload(String videoUrl, String requestedTitle) {
-        if (downloadManager == null) {
-            statusView.setText("خدمة التنزيل غير متاحة على هذا الجهاز.");
-            return;
-        }
-        statusView.setText("جارٍ تجهيز تنزيل متوافق للفيديو…");
-        extractionExecutor.execute(() -> {
-            try {
-                SawnYoutubeExtractor.DownloadInfo info =
-                        SawnYoutubeExtractor.getProgressiveDownloadInfo(videoUrl);
-                mainHandler.post(() -> {
-                    try {
-                        String title = requestedTitle == null || requestedTitle.trim().isEmpty()
-                                ? info.getTitle() : requestedTitle;
-                        DownloadManager.Request request =
-                                new DownloadManager.Request(Uri.parse(info.getUrl()))
-                                        .setTitle(title)
-                                        .setDescription("نسخة الفيديو الأصلية؛ لا تُزال الموسيقى من التنزيل")
-                                        .addRequestHeader("User-Agent",
-                                                SawnYoutubeExtractor.USER_AGENT)
-                                        .setNotificationVisibility(
-                                                DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
-                                        .setDestinationInExternalFilesDir(
-                                                this, Environment.DIRECTORY_DOWNLOADS,
-                                                createDownloadFileName(title, info.getExtension()));
-                        if (info.getMimeType() != null) {
-                            request.setMimeType(info.getMimeType());
-                        }
-                        long downloadId = downloadManager.enqueue(request);
-                        statusView.setText("بدأ تنزيل الفيديو الأصلي بالموسيقى (رقم "
-                                + downloadId + ").");
-                    } catch (IllegalArgumentException | IllegalStateException error) {
-                        Log.e(TAG, "Could not enqueue YouTube download", error);
-                        statusView.setText("تعذّر بدء التنزيل: " + readableError(error));
-                    }
-                });
-            } catch (IOException | ExtractionException | RuntimeException error) {
-                Log.e(TAG, "Could not prepare YouTube download for " + videoUrl, error);
-                mainHandler.post(() ->
-                        statusView.setText("تعذّر تجهيز التنزيل: " + readableError(error)));
-            }
-        });
-    }
-
-    private String createDownloadFileName(String title, String extension) {
-        String safeTitle = title == null ? "youtube-video"
-                : title.replaceAll("[^\\p{L}\\p{N}._-]", "_");
-        if (safeTitle.length() > 80) {
-            safeTitle = safeTitle.substring(0, 80);
-        }
-        String safeExtension = extension == null ? "" : extension.toLowerCase(Locale.ROOT);
-        if (!safeExtension.matches("[a-z0-9]{1,8}")) {
-            safeExtension = "bin";
-        }
-        return safeTitle + "-" + System.currentTimeMillis() + "." + safeExtension;
-    }
-
-    private void showDownloads() {
-        if (downloadManager == null) {
-            statusView.setText("خدمة التنزيل غير متاحة على هذا الجهاز.");
-            return;
-        }
-        DownloadManager.Query query = new DownloadManager.Query();
-        try (Cursor cursor = downloadManager.query(query)) {
-            LinearLayout list = new LinearLayout(this);
-            list.setOrientation(LinearLayout.VERTICAL);
-            if (cursor == null || !cursor.moveToFirst()) {
-                TextView empty = new TextView(this);
-                empty.setText("لا توجد تنزيلات بعد.");
-                empty.setPadding(dp(16), dp(16), dp(16), dp(16));
-                list.addView(empty);
-            } else {
-                do {
-                    long id = cursor.getLong(cursor.getColumnIndexOrThrow(
-                            DownloadManager.COLUMN_ID));
-                    String title = cursor.getString(cursor.getColumnIndexOrThrow(
-                            DownloadManager.COLUMN_TITLE));
-                    int downloadStatus = cursor.getInt(cursor.getColumnIndexOrThrow(
-                            DownloadManager.COLUMN_STATUS));
-                    String fileStatus = downloadStatusLabel(downloadStatus);
-                    LinearLayout row = new LinearLayout(this);
-                    row.setGravity(Gravity.CENTER_VERTICAL);
-                    TextView item = new TextView(this);
-                    item.setText(title + "\n" + fileStatus);
-                    item.setPadding(dp(12), dp(8), dp(8), dp(8));
-                    item.setOnClickListener(view -> openDownloadedFile(id));
-                    row.addView(item, new LinearLayout.LayoutParams(
-                            0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
-                    Button remove = new Button(this);
-                    remove.setText("حذف");
-                    remove.setOnClickListener(view -> {
-                        downloadManager.remove(id);
-                        showDownloads();
-                    });
-                    row.addView(remove);
-                    list.addView(row);
-                } while (cursor.moveToNext());
-            }
-            ScrollView scrollView = new ScrollView(this);
-            scrollView.addView(list);
-            new AlertDialog.Builder(this)
-                    .setTitle("التنزيلات")
-                    .setView(scrollView)
-                    .setNegativeButton("إغلاق", null)
-                    .show();
-        } catch (IllegalStateException error) {
-            Log.e(TAG, "Could not query YouTube downloads", error);
-            statusView.setText("تعذّر قراءة قائمة التنزيلات.");
-        }
-    }
-
-    private void openDownloadedFile(long id) {
-        Uri downloadedFile = downloadManager.getUriForDownloadedFile(id);
-        if (downloadedFile == null) {
-            statusView.setText("لم يكتمل التنزيل بعد أو تعذّر فتح الملف.");
-            return;
-        }
-        DownloadManager.Query query = new DownloadManager.Query().setFilterById(id);
-        String mimeType = "video/*";
-        try (Cursor cursor = downloadManager.query(query)) {
-            if (cursor != null && cursor.moveToFirst()) {
-                String detectedType = cursor.getString(cursor.getColumnIndexOrThrow(
-                        DownloadManager.COLUMN_MEDIA_TYPE));
-                if (detectedType != null && !detectedType.isEmpty()) {
-                    mimeType = detectedType;
-                }
-            }
-        }
-        Intent intent = new Intent(Intent.ACTION_VIEW)
-                .setDataAndType(downloadedFile, mimeType)
-                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-        try {
-            startActivity(intent);
-        } catch (android.content.ActivityNotFoundException error) {
-            Log.w(TAG, "No app can open downloaded video", error);
-            statusView.setText("لا يوجد تطبيق لفتح هذا الفيديو.");
-        }
-    }
-
-    private static String downloadStatusLabel(int status) {
-        switch (status) {
-            case DownloadManager.STATUS_PENDING:
-                return "قيد الانتظار";
-            case DownloadManager.STATUS_RUNNING:
-                return "جارٍ التنزيل";
-            case DownloadManager.STATUS_PAUSED:
-                return "متوقف مؤقتًا";
-            case DownloadManager.STATUS_SUCCESSFUL:
-                return "مكتمل · اضغط للتشغيل";
-            case DownloadManager.STATUS_FAILED:
-                return "فشل التنزيل";
-            default:
-                return "حالة غير معروفة";
-        }
-    }
-
-    private void openVideo(String url) {
-        if (!SawnYoutubeExtractor.isYoutubeUrl(url)) {
-            statusView.setText("رابط فيديو يوتيوب غير مدعوم.");
-            return;
-        }
-        currentVideoUrl = url;
-        if (musiclessEnabled && (musiclessModels.status != MusiclessModels.Status.READY
-                || !MusiclessSeparator.isReady())) {
-            pendingMusiclessUrl = url;
-            musiclessModels.start();
-            onMusiclessModelStatusChanged();
-            return;
-        }
-        pendingMusiclessUrl = null;
-        clearLoop();
-        final int requestId = requestSequence.incrementAndGet();
-        final String configuredInstance = invidiousInstance;
-        statusView.setText("جارٍ تحميل الفيديو…");
-        playerView.setVisibility(android.view.View.VISIBLE);
-        downloadCurrentButton.setVisibility(android.view.View.VISIBLE);
-        extractionExecutor.execute(() -> {
-            try {
-                SawnYoutubeExtractor.PlaybackInfo playback =
-                        SawnYoutubeExtractor.getPlaybackInfo(url, configuredInstance);
-                mainHandler.post(() -> {
-                    if (requestId != requestSequence.get() || player == null) {
-                        return;
-                    }
-                    String uploader = playback.getUploader() == null
-                            ? "" : " · " + playback.getUploader();
-                    statusView.setText(playback.getTitle() + uploader);
-                    MediaItem.Builder mediaItem = new MediaItem.Builder()
-                            .setUri(playback.getStreamUrl());
-                    if (playback.getMimeType() != null) {
-                        mediaItem.setMimeType(playback.getMimeType());
-                    }
-                    player.setMediaItem(mediaItem.build());
-                    updateRepeatControls();
-                    player.prepare();
-                    player.play();
-                });
-            } catch (IOException | ExtractionException | RuntimeException error) {
-                Log.e(TAG, "YouTube video extraction failed for " + url, error);
-                mainHandler.post(() -> {
-                    if (requestId == requestSequence.get()) {
-                        String message = "تعذّر تحميل الفيديو: " + readableError(error);
-                        if (configuredInstance.isEmpty()) {
-                            message += "\nإذا تعذّر التشغيل المباشر، يمكنك إعداد خادم Invidious "
-                                    + "تثق به من الزر أعلاه.";
-                        }
-                        statusView.setText(message);
-                        playerView.setVisibility(android.view.View.GONE);
-                    }
-                });
-            }
-        });
-    }
-
+    // ------------------------------------------------------------------ إزالة الموسيقى
     private void toggleMusicless() {
         musiclessEnabled = !musiclessEnabled;
         getSharedPreferences(PREFERENCES_NAME, MODE_PRIVATE).edit()
                 .putBoolean("remove_music_enabled", musiclessEnabled)
                 .apply();
         pendingMusiclessUrl = null;
-        updateMusiclessButton();
+        updateMusiclessUi();
         String videoUrl = currentVideoUrl;
-        requestSequence.incrementAndGet();
+        playSequence.incrementAndGet();
         if (playerView != null) {
             playerView.setPlayer(null);
         }
@@ -857,7 +902,7 @@ public final class SawnYoutubeActivity extends AppCompatActivity {
             musiclessModels.start();
             onMusiclessModelStatusChanged();
         } else {
-            statusView.setText("إزالة الموسيقى متوقفة.");
+            setStatus("إزالة الموسيقى متوقفة.");
         }
     }
 
@@ -865,7 +910,12 @@ public final class SawnYoutubeActivity extends AppCompatActivity {
         if (isFinishing() || isDestroyed()) {
             return;
         }
-        updateMusiclessButton();
+        // قد يُستدعى من خيط التنزيل: ننقله للخيط الرئيسي
+        if (Looper.myLooper() != Looper.getMainLooper()) {
+            mainHandler.post(this::onMusiclessModelStatusChanged);
+            return;
+        }
+        updateMusiclessUi();
         if (musiclessModels.status == MusiclessModels.Status.READY
                 && pendingMusiclessUrl != null && !musiclessEngineLoading) {
             musiclessEngineLoading = true;
@@ -890,29 +940,53 @@ public final class SawnYoutubeActivity extends AppCompatActivity {
                         return;
                     }
                     Log.e(TAG, "Could not initialize music-separation engine", failure);
-                    statusView.setText("تعذّر تهيئة إزالة الموسيقى: " + readableError(failure));
+                    setStatus("تعذّر تهيئة إزالة الموسيقى: " + readableError(failure));
                 }
             });
         } else if (musiclessModels.status == MusiclessModels.Status.DOWNLOADING) {
-            statusView.setText("جارٍ تنزيل نموذج إزالة الموسيقى: "
-                    + musiclessModels.progress + "% · لن يبدأ الفيديو حتى يكتمل.");
+            setStatus("جارٍ تنزيل نموذج إزالة الموسيقى: " + musiclessModels.progress
+                    + "% · لن يبدأ الفيديو حتى يكتمل.");
         } else if (musiclessModels.status == MusiclessModels.Status.FAILED) {
             Log.e(TAG, "Musicless model download failed: " + musiclessModels.error);
-            statusView.setText(musiclessModels.error + " اضغط زر إزالة الموسيقى لإعادة المحاولة.");
+            setStatus(musiclessModels.error + " اضغط «بدون موسيقى» لإعادة المحاولة.");
         }
     }
 
-    private void updateMusiclessButton() {
-        if (musiclessButton == null) {
+    private void updateMusiclessUi() {
+        if (switchMusicless == null) {
             return;
         }
-        String state = musiclessEnabled ? "مفعّلة" : "متوقفة";
-        if (musiclessEnabled && musiclessModels != null
-                && musiclessModels.status == MusiclessModels.Status.DOWNLOADING) {
-            state += " (" + musiclessModels.progress + "%)";
+        updatingMusiclessUi = true;
+        switchMusicless.setChecked(musiclessEnabled);
+        chipMusicless.setChecked(musiclessEnabled);
+        updatingMusiclessUi = false;
+
+        boolean downloading = musiclessEnabled && musiclessModels != null
+                && musiclessModels.status == MusiclessModels.Status.DOWNLOADING;
+        musiclessProgress.setVisibility(downloading ? View.VISIBLE : View.GONE);
+        if (downloading) {
+            musiclessProgress.setProgressCompat(musiclessModels.progress, true);
+            chipMusicless.setText("بدون موسيقى · " + musiclessModels.progress + "%");
+        } else {
+            chipMusicless.setText(musiclessEnabled ? "بدون موسيقى" : "الموسيقى مفعّلة");
         }
-        musiclessButton.setText("إزالة الموسيقى: " + state);
-        musiclessButton.setActivated(musiclessEnabled);
+    }
+
+    // ------------------------------------------------------------------ الإعدادات
+    private void setupSettings() {
+        switchMusicless.setOnCheckedChangeListener((button, checked) -> {
+            if (!updatingMusiclessUi && checked != musiclessEnabled) {
+                toggleMusicless();
+            }
+        });
+        findViewById(R.id.btnSleepTimer).setOnClickListener(view -> showSleepTimerOptions());
+        findViewById(R.id.btnInvidious).setOnClickListener(view -> showInvidiousSettings());
+    }
+
+    private void updateInvidiousStatus() {
+        invidiousStatus.setText(invidiousInstance.isEmpty()
+                ? "اختياري: يُستخدم فقط إذا تعذّر التشغيل المباشر. استخدم خادمًا تثق به."
+                : "الخادم الحالي: " + invidiousInstance);
     }
 
     private void showInvidiousSettings() {
@@ -921,7 +995,7 @@ public final class SawnYoutubeActivity extends AppCompatActivity {
         instanceInput.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
         instanceInput.setHint("https://invidious.example");
         instanceInput.setText(invidiousInstance);
-        new AlertDialog.Builder(this)
+        new MaterialAlertDialogBuilder(this)
                 .setTitle("خادم تشغيل بديل")
                 .setMessage("إذا تعذّر تشغيل يوتيوب مباشرة، يمكنك إدخال خادم Invidious. "
                         + "سيستقبل مشغّل الخادم معرّف الفيديو وطلب التشغيل؛ استخدم خادمًا تثق به. "
@@ -934,10 +1008,10 @@ public final class SawnYoutubeActivity extends AppCompatActivity {
                         getSharedPreferences(PREFERENCES_NAME, MODE_PRIVATE).edit()
                                 .putString(INVIDIOUS_INSTANCE_KEY, invidiousInstance)
                                 .apply();
-                        statusView.setText("تم حفظ الخادم البديل: " + invidiousInstance);
+                        updateInvidiousStatus();
                     } catch (IllegalArgumentException error) {
                         Log.w(TAG, "Invalid Invidious instance URL", error);
-                        new AlertDialog.Builder(this)
+                        new MaterialAlertDialogBuilder(this)
                                 .setTitle("عنوان الخادم غير صالح")
                                 .setMessage("أدخل عنوان HTTPS أساسيًا لخادم Invidious.")
                                 .setPositiveButton("حسنًا", null)
@@ -949,29 +1023,165 @@ public final class SawnYoutubeActivity extends AppCompatActivity {
                     getSharedPreferences(PREFERENCES_NAME, MODE_PRIVATE).edit()
                             .remove(INVIDIOUS_INSTANCE_KEY)
                             .apply();
-                    statusView.setText("تم إيقاف الخادم البديل.");
+                    updateInvidiousStatus();
                 })
                 .setNegativeButton("إلغاء", null)
                 .show();
     }
 
+    // ------------------------------------------------------------------ التنزيلات
+    private void enqueueVideoDownload(String videoUrl, String requestedTitle) {
+        if (downloadManager == null) {
+            setStatus("خدمة التنزيل غير متاحة على هذا الجهاز.");
+            return;
+        }
+        setStatus("جارٍ تجهيز تنزيل متوافق للفيديو…");
+        extractionExecutor.execute(() -> {
+            try {
+                SawnYoutubeExtractor.DownloadInfo info =
+                        SawnYoutubeExtractor.getProgressiveDownloadInfo(videoUrl);
+                mainHandler.post(() -> {
+                    try {
+                        String title = requestedTitle == null || requestedTitle.trim().isEmpty()
+                                ? info.getTitle() : requestedTitle;
+                        DownloadManager.Request request =
+                                new DownloadManager.Request(Uri.parse(info.getUrl()))
+                                        .setTitle(title)
+                                        .setDescription("نسخة الفيديو الأصلية؛ لا تُزال الموسيقى من التنزيل")
+                                        .addRequestHeader("User-Agent",
+                                                SawnYoutubeExtractor.USER_AGENT)
+                                        .setNotificationVisibility(
+                                                DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
+                                        .setDestinationInExternalFilesDir(
+                                                this, Environment.DIRECTORY_DOWNLOADS,
+                                                createDownloadFileName(title, info.getExtension()));
+                        if (info.getMimeType() != null) {
+                            request.setMimeType(info.getMimeType());
+                        }
+                        downloadManager.enqueue(request);
+                        setStatus("بدأ تنزيل الفيديو الأصلي (بموسيقاه). تابعه من تبويب التنزيلات.");
+                    } catch (IllegalArgumentException | IllegalStateException error) {
+                        Log.e(TAG, "Could not enqueue YouTube download", error);
+                        setStatus("تعذّر بدء التنزيل: " + readableError(error));
+                    }
+                });
+            } catch (IOException | ExtractionException | RuntimeException error) {
+                Log.e(TAG, "Could not prepare YouTube download for " + videoUrl, error);
+                mainHandler.post(() ->
+                        setStatus("تعذّر تجهيز التنزيل: " + readableError(error)));
+            }
+        });
+    }
+
+    private String createDownloadFileName(String title, String extension) {
+        String safeTitle = title == null ? "youtube-video"
+                : title.replaceAll("[^\\p{L}\\p{N}._-]", "_");
+        if (safeTitle.length() > 80) {
+            safeTitle = safeTitle.substring(0, 80);
+        }
+        String safeExtension = extension == null ? "" : extension.toLowerCase(Locale.ROOT);
+        if (!safeExtension.matches("[a-z0-9]{1,8}")) {
+            safeExtension = "bin";
+        }
+        return safeTitle + "-" + System.currentTimeMillis() + "." + safeExtension;
+    }
+
+    private void refreshDownloads() {
+        if (downloadManager == null) {
+            downloadsEmpty.setText("خدمة التنزيل غير متاحة على هذا الجهاز.");
+            downloadsEmpty.setVisibility(View.VISIBLE);
+            return;
+        }
+        List<SawnAdapters.DownloadItem> items = new ArrayList<>();
+        try (Cursor cursor = downloadManager.query(new DownloadManager.Query())) {
+            if (cursor != null) {
+                while (cursor.moveToNext()) {
+                    long id = cursor.getLong(cursor.getColumnIndexOrThrow(
+                            DownloadManager.COLUMN_ID));
+                    String title = cursor.getString(cursor.getColumnIndexOrThrow(
+                            DownloadManager.COLUMN_TITLE));
+                    int status = cursor.getInt(cursor.getColumnIndexOrThrow(
+                            DownloadManager.COLUMN_STATUS));
+                    long done = cursor.getLong(cursor.getColumnIndexOrThrow(
+                            DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR));
+                    long total = cursor.getLong(cursor.getColumnIndexOrThrow(
+                            DownloadManager.COLUMN_TOTAL_SIZE_BYTES));
+                    boolean active = status == DownloadManager.STATUS_RUNNING
+                            || status == DownloadManager.STATUS_PENDING
+                            || status == DownloadManager.STATUS_PAUSED;
+                    int percent = -1;
+                    boolean indeterminate = false;
+                    if (active) {
+                        if (total > 0) {
+                            percent = (int) Math.min(100, done * 100 / total);
+                        } else {
+                            indeterminate = true;
+                        }
+                    }
+                    items.add(new SawnAdapters.DownloadItem(id,
+                            title == null ? "فيديو" : title,
+                            downloadStatusLabel(status), percent, indeterminate));
+                }
+            }
+        } catch (IllegalStateException error) {
+            Log.e(TAG, "Could not query YouTube downloads", error);
+            setStatus("تعذّر قراءة قائمة التنزيلات.");
+        }
+        downloadsAdapter.submit(items);
+        downloadsEmpty.setText("لا توجد تنزيلات بعد.");
+        downloadsEmpty.setVisibility(items.isEmpty() ? View.VISIBLE : View.GONE);
+    }
+
+    private void openDownloadedFile(long id) {
+        Uri downloadedFile = downloadManager.getUriForDownloadedFile(id);
+        if (downloadedFile == null) {
+            setStatus("لم يكتمل التنزيل بعد أو تعذّر فتح الملف.");
+            return;
+        }
+        DownloadManager.Query query = new DownloadManager.Query().setFilterById(id);
+        String mimeType = "video/*";
+        try (Cursor cursor = downloadManager.query(query)) {
+            if (cursor != null && cursor.moveToFirst()) {
+                String detectedType = cursor.getString(cursor.getColumnIndexOrThrow(
+                        DownloadManager.COLUMN_MEDIA_TYPE));
+                if (detectedType != null && !detectedType.isEmpty()) {
+                    mimeType = detectedType;
+                }
+            }
+        }
+        Intent intent = new Intent(Intent.ACTION_VIEW)
+                .setDataAndType(downloadedFile, mimeType)
+                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        try {
+            startActivity(intent);
+        } catch (android.content.ActivityNotFoundException error) {
+            Log.w(TAG, "No app can open downloaded video", error);
+            setStatus("لا يوجد تطبيق لفتح هذا الفيديو.");
+        }
+    }
+
+    private static String downloadStatusLabel(int status) {
+        switch (status) {
+            case DownloadManager.STATUS_PENDING:
+                return "قيد الانتظار";
+            case DownloadManager.STATUS_RUNNING:
+                return "جارٍ التنزيل";
+            case DownloadManager.STATUS_PAUSED:
+                return "متوقف مؤقتًا";
+            case DownloadManager.STATUS_SUCCESSFUL:
+                return "مكتمل · اضغط للتشغيل";
+            case DownloadManager.STATUS_FAILED:
+                return "فشل التنزيل";
+            default:
+                return "حالة غير معروفة";
+        }
+    }
+
+    // ------------------------------------------------------------------ أدوات مساعدة
     private static String readableError(Exception error) {
         String message = error.getMessage();
         return message == null || message.trim().isEmpty()
                 ? error.getClass().getSimpleName() : message;
-    }
-
-    private static String formatDuration(long durationSeconds) {
-        if (durationSeconds < 0) {
-            return "بث مباشر أو المدة غير متاحة";
-        }
-        long hours = durationSeconds / 3600;
-        long minutes = (durationSeconds % 3600) / 60;
-        long seconds = durationSeconds % 60;
-        if (hours > 0) {
-            return String.format("%d:%02d:%02d", hours, minutes, seconds);
-        }
-        return String.format("%d:%02d", minutes, seconds);
     }
 
     private static String formatPosition(long positionMs) {
@@ -980,9 +1190,9 @@ public final class SawnYoutubeActivity extends AppCompatActivity {
         long minutes = (totalSeconds % 3600) / 60;
         long seconds = totalSeconds % 60;
         if (hours > 0) {
-            return String.format("%d:%02d:%02d", hours, minutes, seconds);
+            return String.format(Locale.US, "%d:%02d:%02d", hours, minutes, seconds);
         }
-        return String.format("%d:%02d", minutes, seconds);
+        return String.format(Locale.US, "%d:%02d", minutes, seconds);
     }
 
     private int dp(int value) {

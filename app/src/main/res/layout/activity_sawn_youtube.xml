@@ -1,0 +1,514 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- ملاحظة: التطبيق لا يفعّل supportsRtl، لذلك رتّبتُ العناصر من اليمين لليسار يدويًا -->
+<FrameLayout
+	xmlns:android="http://schemas.android.com/apk/res/android"
+	xmlns:app="http://schemas.android.com/apk/res-auto"
+	android:id="@+id/sawn_root"
+	android:layout_width="match_parent"
+	android:layout_height="match_parent"
+	android:background="@drawable/bg_sawn_gradient">
+
+	<LinearLayout
+		android:layout_width="match_parent"
+		android:layout_height="match_parent"
+		android:orientation="vertical">
+
+		<!-- ===== الترويسة ===== -->
+		<LinearLayout
+			android:id="@+id/headerRow"
+			android:layout_width="match_parent"
+			android:layout_height="wrap_content"
+			android:gravity="center_vertical"
+			android:orientation="horizontal"
+			android:paddingLeft="16dp"
+			android:paddingTop="10dp"
+			android:paddingRight="16dp"
+			android:paddingBottom="6dp">
+
+			<LinearLayout
+				android:layout_width="0dp"
+				android:layout_height="wrap_content"
+				android:layout_weight="1"
+				android:orientation="vertical">
+				<TextView
+					android:layout_width="match_parent"
+					android:layout_height="wrap_content"
+					android:gravity="right"
+					android:text="صَوْن · يوتيوب"
+					android:textColor="@color/sawn_text"
+					android:textSize="22sp"
+					android:textStyle="bold" />
+				<TextView
+					android:layout_width="match_parent"
+					android:layout_height="wrap_content"
+					android:gravity="right"
+					android:text="صُن سمعك وبصرك"
+					android:textColor="@color/sawn_gold"
+					android:textSize="12sp" />
+			</LinearLayout>
+
+			<FrameLayout
+				android:layout_width="44dp"
+				android:layout_height="44dp"
+				android:layout_marginLeft="12dp"
+				android:layout_marginRight="12dp"
+				android:background="@drawable/bg_logo_badge">
+				<ImageView
+					android:layout_width="24dp"
+					android:layout_height="24dp"
+					android:layout_gravity="center"
+					android:src="@drawable/ic_sawn_play"
+					android:tint="@color/sawn_bg_0" />
+			</FrameLayout>
+
+			<ImageButton
+				android:id="@+id/btnBack"
+				android:layout_width="44dp"
+				android:layout_height="44dp"
+				android:background="@drawable/bg_circle_btn"
+				android:contentDescription="رجوع"
+				android:padding="10dp"
+				android:scaleType="fitCenter"
+				android:src="@drawable/ic_sawn_back"
+				android:tint="@color/sawn_text" />
+		</LinearLayout>
+
+		<!-- ===== بطاقة المشغّل ===== -->
+		<com.google.android.material.card.MaterialCardView
+			android:id="@+id/playerCard"
+			android:layout_width="match_parent"
+			android:layout_height="200dp"
+			android:layout_marginLeft="16dp"
+			android:layout_marginTop="6dp"
+			android:layout_marginRight="16dp"
+			android:visibility="gone"
+			app:cardBackgroundColor="@color/sawn_bg_0"
+			app:cardCornerRadius="24dp"
+			app:cardElevation="0dp"
+			app:strokeColor="@color/sawn_stroke"
+			app:strokeWidth="1dp">
+			<FrameLayout
+				android:layout_width="match_parent"
+				android:layout_height="match_parent">
+				<androidx.media3.ui.PlayerView
+					android:id="@+id/playerView"
+					android:layout_width="match_parent"
+					android:layout_height="match_parent"
+					app:resize_mode="fit"
+					app:use_controller="true" />
+				<com.google.android.material.progressindicator.CircularProgressIndicator
+					android:id="@+id/playerLoading"
+					android:layout_width="wrap_content"
+					android:layout_height="wrap_content"
+					android:layout_gravity="center"
+					android:indeterminate="true"
+					android:visibility="gone"
+					app:indicatorColor="@color/sawn_emerald" />
+			</FrameLayout>
+		</com.google.android.material.card.MaterialCardView>
+
+		<TextView
+			android:id="@+id/nowPlaying"
+			android:layout_width="match_parent"
+			android:layout_height="wrap_content"
+			android:layout_marginLeft="20dp"
+			android:layout_marginTop="10dp"
+			android:layout_marginRight="20dp"
+			android:ellipsize="end"
+			android:gravity="right"
+			android:maxLines="2"
+			android:textColor="@color/sawn_text"
+			android:textSize="15sp"
+			android:textStyle="bold"
+			android:visibility="gone" />
+
+		<!-- ===== أدوات المشغّل ===== -->
+		<HorizontalScrollView
+			android:id="@+id/playerToolsScroll"
+			android:layout_width="match_parent"
+			android:layout_height="wrap_content"
+			android:layout_marginTop="8dp"
+			android:scrollbars="none"
+			android:visibility="gone">
+			<LinearLayout
+				android:layout_width="wrap_content"
+				android:layout_height="wrap_content"
+				android:orientation="horizontal"
+				android:paddingLeft="16dp"
+				android:paddingRight="16dp">
+				<com.google.android.material.chip.Chip
+					android:id="@+id/chipDownload"
+					style="@style/Widget.Sawn.ToolChip"
+					android:layout_width="wrap_content"
+					android:layout_height="wrap_content"
+					android:layout_marginRight="8dp"
+					android:text="تنزيل"
+					app:chipIcon="@drawable/ic_sawn_download" />
+				<com.google.android.material.chip.Chip
+					android:id="@+id/chipSleep"
+					style="@style/Widget.Sawn.ToolChip"
+					android:layout_width="wrap_content"
+					android:layout_height="wrap_content"
+					android:layout_marginRight="8dp"
+					android:text="مؤقت النوم"
+					app:chipIcon="@drawable/ic_sawn_timer" />
+				<com.google.android.material.chip.Chip
+					android:id="@+id/chipClearLoop"
+					style="@style/Widget.Sawn.ToolChip"
+					android:layout_width="wrap_content"
+					android:layout_height="wrap_content"
+					android:layout_marginRight="8dp"
+					android:text="إلغاء التكرار"
+					app:chipIcon="@drawable/ic_sawn_close" />
+				<com.google.android.material.chip.Chip
+					android:id="@+id/chipMarkB"
+					style="@style/Widget.Sawn.ToolChip"
+					android:layout_width="wrap_content"
+					android:layout_height="wrap_content"
+					android:layout_marginRight="8dp"
+					android:text="تحديد B"
+					app:chipIcon="@drawable/ic_sawn_repeat" />
+				<com.google.android.material.chip.Chip
+					android:id="@+id/chipMarkA"
+					style="@style/Widget.Sawn.ToolChip"
+					android:layout_width="wrap_content"
+					android:layout_height="wrap_content"
+					android:layout_marginRight="8dp"
+					android:text="تحديد A"
+					app:chipIcon="@drawable/ic_sawn_repeat" />
+				<com.google.android.material.chip.Chip
+					android:id="@+id/chipMusicless"
+					style="@style/Widget.Sawn.ToolChip"
+					android:layout_width="wrap_content"
+					android:layout_height="wrap_content"
+					android:checkable="true"
+					android:text="بدون موسيقى"
+					app:chipIcon="@drawable/ic_sawn_music" />
+			</LinearLayout>
+		</HorizontalScrollView>
+
+		<!-- ===== المحتوى (4 لوحات) ===== -->
+		<FrameLayout
+			android:layout_width="match_parent"
+			android:layout_height="0dp"
+			android:layout_weight="1">
+
+			<!-- استكشاف -->
+			<LinearLayout
+				android:id="@+id/explorePanel"
+				android:layout_width="match_parent"
+				android:layout_height="match_parent"
+				android:orientation="vertical">
+
+				<LinearLayout
+					android:id="@+id/searchBar"
+					android:layout_width="match_parent"
+					android:layout_height="52dp"
+					android:layout_marginLeft="16dp"
+					android:layout_marginTop="8dp"
+					android:layout_marginRight="16dp"
+					android:background="@drawable/bg_search"
+					android:gravity="center_vertical"
+					android:orientation="horizontal"
+					android:paddingLeft="6dp"
+					android:paddingRight="6dp">
+					<EditText
+						android:id="@+id/searchInput"
+						android:layout_width="0dp"
+						android:layout_height="match_parent"
+						android:layout_weight="1"
+						android:background="@android:color/transparent"
+						android:gravity="right|center_vertical"
+						android:hint="ابحث في يوتيوب أو ألصق رابط فيديو"
+						android:imeOptions="actionSearch"
+						android:inputType="text"
+						android:maxLines="1"
+						android:paddingLeft="14dp"
+						android:paddingRight="8dp"
+						android:singleLine="true"
+						android:textColor="@color/sawn_text"
+						android:textColorHint="@color/sawn_text_muted"
+						android:textSize="14sp" />
+					<ImageButton
+						android:id="@+id/btnSearch"
+						android:layout_width="40dp"
+						android:layout_height="40dp"
+						android:background="@drawable/bg_logo_badge"
+						android:contentDescription="بحث"
+						android:padding="9dp"
+						android:scaleType="fitCenter"
+						android:src="@drawable/ic_sawn_search"
+						android:tint="@color/sawn_bg_0" />
+				</LinearLayout>
+
+				<HorizontalScrollView
+					android:id="@+id/chipsScroll"
+					android:layout_width="match_parent"
+					android:layout_height="wrap_content"
+					android:layout_marginTop="10dp"
+					android:scrollbars="none">
+					<com.google.android.material.chip.ChipGroup
+						android:id="@+id/categoryChips"
+						android:layout_width="wrap_content"
+						android:layout_height="wrap_content"
+						android:paddingLeft="16dp"
+						android:paddingRight="16dp"
+						app:chipSpacingHorizontal="8dp"
+						app:selectionRequired="false"
+						app:singleLine="true"
+						app:singleSelection="true" />
+				</HorizontalScrollView>
+
+				<TextView
+					android:id="@+id/statusView"
+					android:layout_width="match_parent"
+					android:layout_height="wrap_content"
+					android:layout_marginLeft="16dp"
+					android:layout_marginTop="10dp"
+					android:layout_marginRight="16dp"
+					android:background="@drawable/bg_status"
+					android:gravity="right"
+					android:paddingLeft="14dp"
+					android:paddingTop="8dp"
+					android:paddingRight="14dp"
+					android:paddingBottom="8dp"
+					android:text="ابحث عن فيديو أو ألصق رابطه للبدء."
+					android:textColor="@color/sawn_text_muted"
+					android:textSize="12sp" />
+
+				<FrameLayout
+					android:layout_width="match_parent"
+					android:layout_height="0dp"
+					android:layout_weight="1">
+					<androidx.recyclerview.widget.RecyclerView
+						android:id="@+id/videosRecycler"
+						android:layout_width="match_parent"
+						android:layout_height="match_parent"
+						android:clipToPadding="false"
+						android:layoutAnimation="@anim/layout_stagger"
+						android:paddingTop="6dp"
+						android:paddingBottom="12dp" />
+					<com.google.android.material.progressindicator.CircularProgressIndicator
+						android:id="@+id/listLoading"
+						android:layout_width="wrap_content"
+						android:layout_height="wrap_content"
+						android:layout_gravity="center"
+						android:indeterminate="true"
+						android:visibility="gone"
+						app:indicatorColor="@color/sawn_emerald" />
+				</FrameLayout>
+			</LinearLayout>
+
+			<!-- الاشتراكات -->
+			<FrameLayout
+				android:id="@+id/subsPanel"
+				android:layout_width="match_parent"
+				android:layout_height="match_parent"
+				android:visibility="gone">
+				<androidx.recyclerview.widget.RecyclerView
+					android:id="@+id/subsRecycler"
+					android:layout_width="match_parent"
+					android:layout_height="match_parent"
+					android:clipToPadding="false"
+					android:layoutAnimation="@anim/layout_stagger"
+					android:paddingTop="12dp"
+					android:paddingBottom="12dp" />
+				<TextView
+					android:id="@+id/subsEmpty"
+					android:layout_width="match_parent"
+					android:layout_height="wrap_content"
+					android:layout_gravity="center"
+					android:gravity="center"
+					android:padding="32dp"
+					android:text="لا توجد اشتراكات بعد.\nاضغط على أيقونة + في أي فيديو لإضافة قناته."
+					android:textColor="@color/sawn_text_muted"
+					android:textSize="14sp" />
+			</FrameLayout>
+
+			<!-- التنزيلات -->
+			<FrameLayout
+				android:id="@+id/downloadsPanel"
+				android:layout_width="match_parent"
+				android:layout_height="match_parent"
+				android:visibility="gone">
+				<androidx.recyclerview.widget.RecyclerView
+					android:id="@+id/downloadsRecycler"
+					android:layout_width="match_parent"
+					android:layout_height="match_parent"
+					android:clipToPadding="false"
+					android:paddingTop="12dp"
+					android:paddingBottom="12dp" />
+				<TextView
+					android:id="@+id/downloadsEmpty"
+					android:layout_width="match_parent"
+					android:layout_height="wrap_content"
+					android:layout_gravity="center"
+					android:gravity="center"
+					android:padding="32dp"
+					android:text="لا توجد تنزيلات بعد."
+					android:textColor="@color/sawn_text_muted"
+					android:textSize="14sp" />
+			</FrameLayout>
+
+			<!-- الإعدادات -->
+			<ScrollView
+				android:id="@+id/settingsPanel"
+				android:layout_width="match_parent"
+				android:layout_height="match_parent"
+				android:clipToPadding="false"
+				android:paddingTop="8dp"
+				android:scrollbars="none"
+				android:visibility="gone">
+				<LinearLayout
+					android:layout_width="match_parent"
+					android:layout_height="wrap_content"
+					android:orientation="vertical"
+					android:paddingLeft="16dp"
+					android:paddingRight="16dp"
+					android:paddingBottom="24dp">
+
+					<!-- إزالة الموسيقى -->
+					<LinearLayout
+						android:layout_width="match_parent"
+						android:layout_height="wrap_content"
+						android:layout_marginTop="8dp"
+						android:background="@drawable/bg_card_panel"
+						android:orientation="vertical"
+						android:padding="18dp">
+						<LinearLayout
+							android:layout_width="match_parent"
+							android:layout_height="wrap_content"
+							android:gravity="center_vertical"
+							android:orientation="horizontal">
+							<com.google.android.material.materialswitch.MaterialSwitch
+								android:id="@+id/switchMusicless"
+								android:layout_width="wrap_content"
+								android:layout_height="wrap_content" />
+							<TextView
+								android:layout_width="0dp"
+								android:layout_height="wrap_content"
+								android:layout_weight="1"
+								android:gravity="right"
+								android:text="إزالة الموسيقى"
+								android:textColor="@color/sawn_text"
+								android:textSize="17sp"
+								android:textStyle="bold" />
+						</LinearLayout>
+						<TextView
+							android:id="@+id/musiclessStatus"
+							android:layout_width="match_parent"
+							android:layout_height="wrap_content"
+							android:layout_marginTop="8dp"
+							android:gravity="right"
+							android:lineSpacingExtra="3dp"
+							android:text="تُعالج المقاطع على هاتفك بنموذج Spleeter ويبقى صوت الكلام فقط. عند أول تشغيل يُنزَّل النموذج (نحو 36 ميغابايت). قد تبقى آثار موسيقية في بعض المقاطع."
+							android:textColor="@color/sawn_text_muted"
+							android:textSize="12sp" />
+						<com.google.android.material.progressindicator.LinearProgressIndicator
+							android:id="@+id/musiclessProgress"
+							android:layout_width="match_parent"
+							android:layout_height="wrap_content"
+							android:layout_marginTop="12dp"
+							android:visibility="gone"
+							app:indicatorColor="@color/sawn_emerald"
+							app:trackColor="@color/sawn_surface_2"
+							app:trackCornerRadius="4dp" />
+					</LinearLayout>
+
+					<!-- مؤقت النوم -->
+					<LinearLayout
+						android:layout_width="match_parent"
+						android:layout_height="wrap_content"
+						android:layout_marginTop="12dp"
+						android:background="@drawable/bg_card_panel"
+						android:orientation="vertical"
+						android:padding="18dp">
+						<TextView
+							android:layout_width="match_parent"
+							android:layout_height="wrap_content"
+							android:gravity="right"
+							android:text="مؤقت النوم"
+							android:textColor="@color/sawn_text"
+							android:textSize="17sp"
+							android:textStyle="bold" />
+						<TextView
+							android:id="@+id/sleepTimerStatus"
+							android:layout_width="match_parent"
+							android:layout_height="wrap_content"
+							android:layout_marginTop="6dp"
+							android:gravity="right"
+							android:text="غير مفعّل"
+							android:textColor="@color/sawn_text_muted"
+							android:textSize="12sp" />
+						<com.google.android.material.button.MaterialButton
+							android:id="@+id/btnSleepTimer"
+							android:layout_width="match_parent"
+							android:layout_height="wrap_content"
+							android:layout_marginTop="12dp"
+							android:text="ضبط المؤقت"
+							app:backgroundTint="@color/sawn_surface_2"
+							app:cornerRadius="16dp"
+							app:icon="@drawable/ic_sawn_timer" />
+					</LinearLayout>
+
+					<!-- Invidious -->
+					<LinearLayout
+						android:layout_width="match_parent"
+						android:layout_height="wrap_content"
+						android:layout_marginTop="12dp"
+						android:background="@drawable/bg_card_panel"
+						android:orientation="vertical"
+						android:padding="18dp">
+						<TextView
+							android:layout_width="match_parent"
+							android:layout_height="wrap_content"
+							android:gravity="right"
+							android:text="خادم تشغيل بديل (Invidious)"
+							android:textColor="@color/sawn_text"
+							android:textSize="17sp"
+							android:textStyle="bold" />
+						<TextView
+							android:id="@+id/invidiousStatus"
+							android:layout_width="match_parent"
+							android:layout_height="wrap_content"
+							android:layout_marginTop="6dp"
+							android:gravity="right"
+							android:text="اختياري: يُستخدم فقط إذا تعذّر التشغيل المباشر. استخدم خادمًا تثق به."
+							android:textColor="@color/sawn_text_muted"
+							android:textSize="12sp" />
+						<com.google.android.material.button.MaterialButton
+							android:id="@+id/btnInvidious"
+							android:layout_width="match_parent"
+							android:layout_height="wrap_content"
+							android:layout_marginTop="12dp"
+							android:text="إعداد الخادم"
+							app:backgroundTint="@color/sawn_surface_2"
+							app:cornerRadius="16dp" />
+					</LinearLayout>
+
+					<!-- ملاحظة صادقة -->
+					<TextView
+						android:layout_width="match_parent"
+						android:layout_height="wrap_content"
+						android:layout_marginTop="14dp"
+						android:gravity="right"
+						android:lineSpacingExtra="3dp"
+						android:text="تنبيه: تغطية الأشخاص (Mahjoob) لا تعمل بعد على المشغّل الأصلي، وتنزيل الفيديو يحفظ النسخة الأصلية بموسيقاها."
+						android:textColor="@color/sawn_text_muted"
+						android:textSize="12sp" />
+				</LinearLayout>
+			</ScrollView>
+		</FrameLayout>
+
+		<com.google.android.material.bottomnavigation.BottomNavigationView
+			android:id="@+id/bottomNav"
+			android:layout_width="match_parent"
+			android:layout_height="wrap_content"
+			android:background="@color/sawn_bg_1"
+			app:itemActiveIndicatorStyle="@style/Widget.Sawn.ActiveIndicator"
+			app:itemIconTint="@color/sawn_nav_item"
+			app:itemTextColor="@color/sawn_nav_item"
+			app:labelVisibilityMode="labeled"
+			app:menu="@menu/sawn_bottom_nav" />
+	</LinearLayout>
+</FrameLayout>

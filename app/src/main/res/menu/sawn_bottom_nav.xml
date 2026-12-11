@@ -1,0 +1,6 @@
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+	<item android:id="@+id/nav_settings" android:icon="@drawable/ic_sawn_settings" android:title="الإعدادات" />
+	<item android:id="@+id/nav_downloads" android:icon="@drawable/ic_sawn_download" android:title="التنزيلات" />
+	<item android:id="@+id/nav_subs" android:icon="@drawable/ic_sawn_subs" android:title="اشتراكاتي" />
+	<item android:id="@+id/nav_explore" android:icon="@drawable/ic_sawn_home" android:title="استكشاف" />
+</menu>
