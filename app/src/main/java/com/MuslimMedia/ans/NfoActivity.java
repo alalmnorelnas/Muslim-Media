@@ -265,11 +265,11 @@ public class NfoActivity extends AppCompatActivity {
 		button3.setTextColor(0xFFFFFFFF);
 		button4.setTextColor(0xFFFFFFFF);
 		button5.setTextColor(0xFFFFFFFF);
-		button1.setTypeface(Typeface.createFromAsset(getAssets(),"fonts/amiri.ttf"), 0);
-		button2.setTypeface(Typeface.createFromAsset(getAssets(),"fonts/amiri.ttf"), 0);
-		button3.setTypeface(Typeface.createFromAsset(getAssets(),"fonts/amiri.ttf"), 0);
-		button4.setTypeface(Typeface.createFromAsset(getAssets(),"fonts/amiri.ttf"), 0);
-		button5.setTypeface(Typeface.createFromAsset(getAssets(),"fonts/amiri.ttf"), 0);
+		button1.setTypeface(Typeface.createFromAsset(getAssets(),"fonts/amiri.ttf"), Typeface.NORMAL);
+		button2.setTypeface(Typeface.createFromAsset(getAssets(),"fonts/amiri.ttf"), Typeface.NORMAL);
+		button3.setTypeface(Typeface.createFromAsset(getAssets(),"fonts/amiri.ttf"), Typeface.NORMAL);
+		button4.setTypeface(Typeface.createFromAsset(getAssets(),"fonts/amiri.ttf"), Typeface.NORMAL);
+		button5.setTypeface(Typeface.createFromAsset(getAssets(),"fonts/amiri.ttf"), Typeface.NORMAL);
 	}
 	
 	
@@ -289,11 +289,11 @@ public class NfoActivity extends AppCompatActivity {
 		button3.setTextColor(dayText);
 		button4.setTextColor(dayText);
 		button5.setTextColor(dayText);
-		button1.setTypeface(Typeface.createFromAsset(getAssets(),"fonts/amiri.ttf"), 0);
-		button2.setTypeface(Typeface.createFromAsset(getAssets(),"fonts/amiri.ttf"), 0);
-		button3.setTypeface(Typeface.createFromAsset(getAssets(),"fonts/amiri.ttf"), 0);
-		button4.setTypeface(Typeface.createFromAsset(getAssets(),"fonts/amiri.ttf"), 0);
-		button5.setTypeface(Typeface.createFromAsset(getAssets(),"fonts/amiri.ttf"), 0);
+		button1.setTypeface(Typeface.createFromAsset(getAssets(),"fonts/amiri.ttf"), Typeface.NORMAL);
+		button2.setTypeface(Typeface.createFromAsset(getAssets(),"fonts/amiri.ttf"), Typeface.NORMAL);
+		button3.setTypeface(Typeface.createFromAsset(getAssets(),"fonts/amiri.ttf"), Typeface.NORMAL);
+		button4.setTypeface(Typeface.createFromAsset(getAssets(),"fonts/amiri.ttf"), Typeface.NORMAL);
+		button5.setTypeface(Typeface.createFromAsset(getAssets(),"fonts/amiri.ttf"), Typeface.NORMAL);
 	}
 	
 	
@@ -327,8 +327,9 @@ public class NfoActivity extends AppCompatActivity {
 		ArrayList<Double> _result = new ArrayList<Double>();
 		SparseBooleanArray _arr = _list.getCheckedItemPositions();
 		for (int _iIdx = 0; _iIdx < _arr.size(); _iIdx++) {
-			if (_arr.valueAt(_iIdx))
-			_result.add((double)_arr.keyAt(_iIdx));
+			if (_arr.valueAt(_iIdx)) {
+				_result.add((double)_arr.keyAt(_iIdx));
+			}
 		}
 		return _result;
 	}

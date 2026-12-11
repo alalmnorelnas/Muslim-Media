@@ -23,6 +23,7 @@ import ai.onnxruntime.OrtEnvironment;
 import ai.onnxruntime.OrtSession;
 
 /** On-device Spleeter voice separation for decoded PCM audio. */
+@androidx.media3.common.util.UnstableApi
 final class MusiclessAudioProcessor extends BaseAudioProcessor {
     private static final int WINDOW_FRAMES = MusiclessDsp.FRAMES;
     private static final int WINDOW_SAMPLES = WINDOW_FRAMES * MusiclessDsp.HOP;

@@ -48,6 +48,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicInteger;
 
+@androidx.media3.common.util.UnstableApi
 public final class SawnYoutubeActivity extends AppCompatActivity {
     public static final String EXTRA_URL = "com.MuslimMedia.ans.youtube.URL";
     private static final String TAG = "SawnYouTube";

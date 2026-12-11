@@ -198,8 +198,8 @@ public class OfflineSbhaActivity extends AppCompatActivity {
 		_Animator(reset, "elevation", 10, 0);
 		_ClickAnimation(count);
 		_Animator(count, "elevation", 10, 0);
-		number.setTypeface(Typeface.createFromAsset(getAssets(),"fonts/amiri.ttf"), 0);
-		textview2.setTypeface(Typeface.createFromAsset(getAssets(),"fonts/amiri.ttf"), 0);
+		number.setTypeface(Typeface.createFromAsset(getAssets(),"fonts/amiri.ttf"), Typeface.NORMAL);
+		textview2.setTypeface(Typeface.createFromAsset(getAssets(),"fonts/amiri.ttf"), Typeface.NORMAL);
 		_ICC(imageview2, "#FFFFFF", "#FFFFFF");
 		chect_connect = new TimerTask() {
 			@Override
@@ -401,8 +401,9 @@ public class OfflineSbhaActivity extends AppCompatActivity {
 		ArrayList<Double> _result = new ArrayList<Double>();
 		SparseBooleanArray _arr = _list.getCheckedItemPositions();
 		for (int _iIdx = 0; _iIdx < _arr.size(); _iIdx++) {
-			if (_arr.valueAt(_iIdx))
-			_result.add((double)_arr.keyAt(_iIdx));
+			if (_arr.valueAt(_iIdx)) {
+				_result.add((double)_arr.keyAt(_iIdx));
+			}
 		}
 		return _result;
 	}

@@ -73,6 +73,7 @@ import java.util.TimerTask;
 import java.util.regex.*;
 import org.json.*;
 
+@androidx.media3.common.util.UnstableApi
 public class SocialMediaActivity extends AppCompatActivity {
 	
 	public final int REQ_CD_FP = 101;
@@ -2056,6 +2057,7 @@ public class SocialMediaActivity extends AppCompatActivity {
 		}
 	}
 	
+	@android.annotation.SuppressLint("MissingSuperCall")
 	@Override
 	public void onBackPressed() {
 		if (Facebook.canGoBack()) {
@@ -2281,9 +2283,9 @@ public class SocialMediaActivity extends AppCompatActivity {
 		blurSwitch.setBackgroundResource(R.drawable.btn_ripple);
 		blurVideoSwitch.setBackgroundResource(R.drawable.btn_ripple);
 		blurAmountLabel.setBackgroundResource(R.drawable.btn_ripple);
-		blurSwitch.setTypeface(Typeface.createFromAsset(getAssets(), "fonts/amiri.ttf"), 0);
-		blurVideoSwitch.setTypeface(Typeface.createFromAsset(getAssets(), "fonts/amiri.ttf"), 0);
-		blurAmountLabel.setTypeface(Typeface.createFromAsset(getAssets(), "fonts/amiri.ttf"), 0);
+		blurSwitch.setTypeface(Typeface.createFromAsset(getAssets(), "fonts/amiri.ttf"), Typeface.NORMAL);
+		blurVideoSwitch.setTypeface(Typeface.createFromAsset(getAssets(), "fonts/amiri.ttf"), Typeface.NORMAL);
+		blurAmountLabel.setTypeface(Typeface.createFromAsset(getAssets(), "fonts/amiri.ttf"), Typeface.NORMAL);
 		linear14.setBackgroundResource(R.drawable.btn_ripple);
 		search_linear.setBackgroundResource(R.drawable.btn_ripple);
 		//ألوان النصوص في الوضع الليلي أبيض
@@ -2319,31 +2321,31 @@ public class SocialMediaActivity extends AppCompatActivity {
 		textview6.setTextColor(0xFFFFFFFF);
 		textview1.setTextColor(0xFFFFFFFF);
 		edittext5.setTextColor(0xFFFFFFFF);
-		textview6.setTypeface(Typeface.createFromAsset(getAssets(),"fonts/amiri.ttf"), 0);
-		textview5.setTypeface(Typeface.createFromAsset(getAssets(),"fonts/amiri.ttf"), 0);
-		oi.setTypeface(Typeface.createFromAsset(getAssets(),"fonts/amiri.ttf"), 0);
-		textview10.setTypeface(Typeface.createFromAsset(getAssets(),"fonts/amiri.ttf"), 0);
-		textview11.setTypeface(Typeface.createFromAsset(getAssets(),"fonts/amiri.ttf"), 0);
-		fra.setTypeface(Typeface.createFromAsset(getAssets(),"fonts/amiri.ttf"), 0);
-		textview7.setTypeface(Typeface.createFromAsset(getAssets(),"fonts/amiri.ttf"), 0);
-		textview8.setTypeface(Typeface.createFromAsset(getAssets(),"fonts/amiri.ttf"), 0);
-		button3.setTypeface(Typeface.createFromAsset(getAssets(),"fonts/amiri.ttf"), 0);
-		textview12.setTypeface(Typeface.createFromAsset(getAssets(),"fonts/amiri.ttf"), 0);
-		last5.setTypeface(Typeface.createFromAsset(getAssets(),"fonts/amiri.ttf"), 0);
-		textview9.setTypeface(Typeface.createFromAsset(getAssets(),"fonts/amiri.ttf"), 0);
-		textview2.setTypeface(Typeface.createFromAsset(getAssets(),"fonts/amiri.ttf"), 0);
-		textview13.setTypeface(Typeface.createFromAsset(getAssets(),"fonts/amiri.ttf"), 0);
-		textview4.setTypeface(Typeface.createFromAsset(getAssets(),"fonts/amiri.ttf"), 0);
-		edittext1.setTypeface(Typeface.createFromAsset(getAssets(),"fonts/amiri.ttf"), 0);
-		button5.setTypeface(Typeface.createFromAsset(getAssets(),"fonts/amiri.ttf"), 0);
-		edittext2.setTypeface(Typeface.createFromAsset(getAssets(),"fonts/amiri.ttf"), 0);
-		timer.setTypeface(Typeface.createFromAsset(getAssets(),"fonts/amiri.ttf"), 0);
-		button7.setTypeface(Typeface.createFromAsset(getAssets(),"fonts/amiri.ttf"), 0);
-		textview14.setTypeface(Typeface.createFromAsset(getAssets(),"fonts/amiri.ttf"), 0);
-		button4.setTypeface(Typeface.createFromAsset(getAssets(),"fonts/amiri.ttf"), 0);
-		textview15.setTypeface(Typeface.createFromAsset(getAssets(),"fonts/amiri.ttf"), 0);
-		button2.setTypeface(Typeface.createFromAsset(getAssets(),"fonts/amiri.ttf"), 0);
-		button6.setTypeface(Typeface.createFromAsset(getAssets(),"fonts/amiri.ttf"), 0);
+		textview6.setTypeface(Typeface.createFromAsset(getAssets(),"fonts/amiri.ttf"), Typeface.NORMAL);
+		textview5.setTypeface(Typeface.createFromAsset(getAssets(),"fonts/amiri.ttf"), Typeface.NORMAL);
+		oi.setTypeface(Typeface.createFromAsset(getAssets(),"fonts/amiri.ttf"), Typeface.NORMAL);
+		textview10.setTypeface(Typeface.createFromAsset(getAssets(),"fonts/amiri.ttf"), Typeface.NORMAL);
+		textview11.setTypeface(Typeface.createFromAsset(getAssets(),"fonts/amiri.ttf"), Typeface.NORMAL);
+		fra.setTypeface(Typeface.createFromAsset(getAssets(),"fonts/amiri.ttf"), Typeface.NORMAL);
+		textview7.setTypeface(Typeface.createFromAsset(getAssets(),"fonts/amiri.ttf"), Typeface.NORMAL);
+		textview8.setTypeface(Typeface.createFromAsset(getAssets(),"fonts/amiri.ttf"), Typeface.NORMAL);
+		button3.setTypeface(Typeface.createFromAsset(getAssets(),"fonts/amiri.ttf"), Typeface.NORMAL);
+		textview12.setTypeface(Typeface.createFromAsset(getAssets(),"fonts/amiri.ttf"), Typeface.NORMAL);
+		last5.setTypeface(Typeface.createFromAsset(getAssets(),"fonts/amiri.ttf"), Typeface.NORMAL);
+		textview9.setTypeface(Typeface.createFromAsset(getAssets(),"fonts/amiri.ttf"), Typeface.NORMAL);
+		textview2.setTypeface(Typeface.createFromAsset(getAssets(),"fonts/amiri.ttf"), Typeface.NORMAL);
+		textview13.setTypeface(Typeface.createFromAsset(getAssets(),"fonts/amiri.ttf"), Typeface.NORMAL);
+		textview4.setTypeface(Typeface.createFromAsset(getAssets(),"fonts/amiri.ttf"), Typeface.NORMAL);
+		edittext1.setTypeface(Typeface.createFromAsset(getAssets(),"fonts/amiri.ttf"), Typeface.NORMAL);
+		button5.setTypeface(Typeface.createFromAsset(getAssets(),"fonts/amiri.ttf"), Typeface.NORMAL);
+		edittext2.setTypeface(Typeface.createFromAsset(getAssets(),"fonts/amiri.ttf"), Typeface.NORMAL);
+		timer.setTypeface(Typeface.createFromAsset(getAssets(),"fonts/amiri.ttf"), Typeface.NORMAL);
+		button7.setTypeface(Typeface.createFromAsset(getAssets(),"fonts/amiri.ttf"), Typeface.NORMAL);
+		textview14.setTypeface(Typeface.createFromAsset(getAssets(),"fonts/amiri.ttf"), Typeface.NORMAL);
+		button4.setTypeface(Typeface.createFromAsset(getAssets(),"fonts/amiri.ttf"), Typeface.NORMAL);
+		textview15.setTypeface(Typeface.createFromAsset(getAssets(),"fonts/amiri.ttf"), Typeface.NORMAL);
+		button2.setTypeface(Typeface.createFromAsset(getAssets(),"fonts/amiri.ttf"), Typeface.NORMAL);
+		button6.setTypeface(Typeface.createFromAsset(getAssets(),"fonts/amiri.ttf"), Typeface.NORMAL);
 		linear13.setBackgroundColor(Color.TRANSPARENT);
 		imageview8.setBackgroundColor(Color.TRANSPARENT);
 		light_night_mode.setBackground(new GradientDrawable() { public GradientDrawable getIns(int a, int b) { this.setCornerRadius(a); this.setColor(b); return this; } }.getIns((int)25, 0xFF673AB7));
@@ -3129,7 +3131,7 @@ DO NOT FORGET TO ADD THE PERMISSION TO THE MANIFEST TO RUN THIS APP, YOU CAN USE
 		});
 		exit = 0;
 		n = 0;
-		edittext3.setTypeface(Typeface.createFromAsset(getAssets(),"fonts/amiri.ttf"), 0);
+		edittext3.setTypeface(Typeface.createFromAsset(getAssets(),"fonts/amiri.ttf"), Typeface.NORMAL);
 		_filter();
 		if (!his.getString("dato", "").equals("")) {
 			hist = new Gson().fromJson(his.getString("dato", ""), new TypeToken<ArrayList<HashMap<String, Object>>>(){}.getType());
@@ -3421,9 +3423,9 @@ DO NOT FORGET TO ADD THE PERMISSION TO THE MANIFEST TO RUN THIS APP, YOU CAN USE
 		blurSwitch.setBackgroundResource(R.drawable.btn_ripple_day);
 		blurVideoSwitch.setBackgroundResource(R.drawable.btn_ripple_day);
 		blurAmountLabel.setBackgroundResource(R.drawable.btn_ripple_day);
-		blurSwitch.setTypeface(Typeface.createFromAsset(getAssets(), "fonts/amiri.ttf"), 0);
-		blurVideoSwitch.setTypeface(Typeface.createFromAsset(getAssets(), "fonts/amiri.ttf"), 0);
-		blurAmountLabel.setTypeface(Typeface.createFromAsset(getAssets(), "fonts/amiri.ttf"), 0);
+		blurSwitch.setTypeface(Typeface.createFromAsset(getAssets(), "fonts/amiri.ttf"), Typeface.NORMAL);
+		blurVideoSwitch.setTypeface(Typeface.createFromAsset(getAssets(), "fonts/amiri.ttf"), Typeface.NORMAL);
+		blurAmountLabel.setTypeface(Typeface.createFromAsset(getAssets(), "fonts/amiri.ttf"), Typeface.NORMAL);
 		linear14.setBackgroundResource(R.drawable.btn_ripple_day);
 		search_linear.setBackgroundResource(R.drawable.btn_ripple_day);
 		
@@ -3574,7 +3576,7 @@ DO NOT FORGET TO ADD THE PERMISSION TO THE MANIFEST TO RUN THIS APP, YOU CAN USE
 		}
 		imageview8.setColorFilter(0xFF2196F3, PorterDuff.Mode.MULTIPLY);
 		imageview9.setColorFilter(0xFF2196F3, PorterDuff.Mode.MULTIPLY);
-		edittext5.setTypeface(Typeface.createFromAsset(getAssets(),"fonts/amiri.ttf"), 0);
+		edittext5.setTypeface(Typeface.createFromAsset(getAssets(),"fonts/amiri.ttf"), Typeface.NORMAL);
 		if (!wts_clickk.getString("wts", "").equals("")) {
 			wts_click = Double.parseDouble(wts_clickk.getString("wts", "0"));
 		}
@@ -4048,8 +4050,9 @@ DO NOT FORGET TO ADD THE PERMISSION TO THE MANIFEST TO RUN THIS APP, YOU CAN USE
 		ArrayList<Double> _result = new ArrayList<Double>();
 		SparseBooleanArray _arr = _list.getCheckedItemPositions();
 		for (int _iIdx = 0; _iIdx < _arr.size(); _iIdx++) {
-			if (_arr.valueAt(_iIdx))
-			_result.add((double)_arr.keyAt(_iIdx));
+			if (_arr.valueAt(_iIdx)) {
+				_result.add((double)_arr.keyAt(_iIdx));
+			}
 		}
 		return _result;
 	}
