@@ -15,3 +15,17 @@ legacy WebView experience with additional Sawn UI and features.
 
 Upstream project: https://github.com/TeamNewPipe/NewPipeExtractor
 License: https://www.gnu.org/licenses/gpl-3.0.html
+
+## On-device music separation
+
+YouTube playback can use an on-device Spleeter 2-stem ONNX model to separate vocals
+from accompaniment. The compressed model files are downloaded on first use from
+[yuliskov/newtube-musicless](https://github.com/yshalsager/newtube-musicless/releases/tag/musicless-models-v1)
+and SHA-256 verified before loading. Model weights are licensed by Deezer under MIT;
+the model distribution and DSP lineage notices are in
+`app/src/main/assets/musicless/`.
+
+The DSP approach is based on the MIT-licensed implementation by الكتب المُيسّرة
+([ieasybooks/musicless](https://github.com/ieasybooks/musicless)); the model bundle is
+also distributed under MIT by yuliskov. ONNX Runtime Android 1.32.0 is distributed
+under MIT by Microsoft. This app's integration code remains GPL-3.0-or-later.

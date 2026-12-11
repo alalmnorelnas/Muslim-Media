@@ -10,11 +10,16 @@ import org.schabi.newpipe.extractor.InfoItem;
 import org.schabi.newpipe.extractor.NewPipe;
 import org.schabi.newpipe.extractor.ServiceList;
 import org.schabi.newpipe.extractor.StreamingService;
+import org.schabi.newpipe.extractor.channel.ChannelExtractor;
+import org.schabi.newpipe.extractor.channel.ChannelInfo;
+import org.schabi.newpipe.extractor.channel.tabs.ChannelTabExtractor;
 import org.schabi.newpipe.extractor.downloader.Downloader;
 import org.schabi.newpipe.extractor.downloader.Request;
 import org.schabi.newpipe.extractor.downloader.Response;
 import org.schabi.newpipe.extractor.exceptions.ExtractionException;
 import org.schabi.newpipe.extractor.exceptions.ReCaptchaException;
+import org.schabi.newpipe.extractor.ListExtractor;
+import org.schabi.newpipe.extractor.linkhandler.ListLinkHandler;
 import org.schabi.newpipe.extractor.search.SearchInfo;
 import org.schabi.newpipe.extractor.stream.StreamInfo;
 import org.schabi.newpipe.extractor.stream.StreamInfoItem;
@@ -73,10 +78,69 @@ public final class SawnYoutubeExtractor {
                         stream.getUrl(),
                         stream.getName(),
                         stream.getUploaderName(),
+                        stream.getUploaderUrl(),
                         stream.getDuration()));
             }
         }
         return Collections.unmodifiableList(results);
+    }
+
+    public static ChannelResult getChannelVideos(String channelUrl)
+            throws IOException, ExtractionException {
+        initialize();
+        String normalizedUrl = YouTubeSubscriptionStore.normalizeChannelUrl(channelUrl);
+        StreamingService youtube = ServiceList.YouTube;
+        ChannelExtractor extractor = youtube.getChannelExtractor(normalizedUrl);
+        ChannelInfo channel = ChannelInfo.getInfo(extractor);
+        List<ListLinkHandler> tabs = channel.getTabs();
+        if (tabs == null || tabs.isEmpty()) {
+            throw new IOException("YouTube did not provide channel video tabs");
+        }
+        ChannelTabExtractor videosExtractor = youtube.getChannelTabExtractor(tabs.get(0));
+        ListExtractor.InfoItemsPage<InfoItem> page = videosExtractor.getInitialPage();
+        List<VideoResult> videos = new ArrayList<>();
+        for (InfoItem item : page.getItems()) {
+            if (item instanceof StreamInfoItem) {
+                StreamInfoItem stream = (StreamInfoItem) item;
+                videos.add(new VideoResult(
+                        stream.getUrl(),
+                        stream.getName(),
+                        stream.getUploaderName(),
+                        stream.getUploaderUrl(),
+                        stream.getDuration()));
+            }
+        }
+        return new ChannelResult(channel.getName(), normalizedUrl,
+                Collections.unmodifiableList(videos));
+    }
+
+    public static DownloadInfo getProgressiveDownloadInfo(String videoUrl)
+            throws IOException, ExtractionException {
+        if (!isYoutubeUrl(videoUrl)) {
+            throw new IllegalArgumentException("Only secure YouTube video URLs can be downloaded");
+        }
+        initialize();
+        StreamInfo streamInfo = StreamInfo.getInfo(videoUrl);
+        VideoStream bestStream = null;
+        int bestHeight = -1;
+        for (VideoStream stream : streamInfo.getVideoStreams()) {
+            if (!stream.isUrl() || stream.isVideoOnly() || !isHttpsUrl(stream.getContent())
+                    || stream.getFormat() == null) {
+                continue;
+            }
+            int height = parseHeight(stream.getResolution());
+            if (bestStream == null
+                    || (height <= 720 && height > bestHeight)
+                    || (bestHeight > 720 && height < bestHeight)) {
+                bestStream = stream;
+                bestHeight = height;
+            }
+        }
+        if (bestStream == null) {
+            throw new IOException("YouTube did not provide a downloadable progressive stream");
+        }
+        return new DownloadInfo(streamInfo.getName(), bestStream.getContent(),
+                bestStream.getFormat().getSuffix(), bestStream.getFormat().getMimeType());
     }
 
     public static PlaybackInfo getPlaybackInfo(String url)
@@ -448,12 +512,15 @@ public final class SawnYoutubeExtractor {
         private final String url;
         private final String title;
         private final String uploader;
+        private final String uploaderUrl;
         private final long durationSeconds;
 
-        private VideoResult(String url, String title, String uploader, long durationSeconds) {
+        private VideoResult(String url, String title, String uploader, String uploaderUrl,
+                long durationSeconds) {
             this.url = url;
             this.title = title;
             this.uploader = uploader;
+            this.uploaderUrl = uploaderUrl;
             this.durationSeconds = durationSeconds;
         }
 
@@ -469,8 +536,66 @@ public final class SawnYoutubeExtractor {
             return uploader;
         }
 
+        public String getUploaderUrl() {
+            return uploaderUrl;
+        }
+
         public long getDurationSeconds() {
             return durationSeconds;
+        }
+    }
+
+    public static final class ChannelResult {
+        private final String name;
+        private final String url;
+        private final List<VideoResult> videos;
+
+        private ChannelResult(String name, String url, List<VideoResult> videos) {
+            this.name = name;
+            this.url = url;
+            this.videos = videos;
+        }
+
+        public String getName() {
+            return name;
+        }
+
+        public String getUrl() {
+            return url;
+        }
+
+        public List<VideoResult> getVideos() {
+            return videos;
+        }
+    }
+
+    public static final class DownloadInfo {
+        private final String title;
+        private final String url;
+        private final String extension;
+        private final String mimeType;
+
+        private DownloadInfo(String title, String url, String extension, String mimeType) {
+            this.title = title;
+            this.url = url;
+            this.extension = extension;
+            this.mimeType = mimeType;
+        }
+
+        public String getTitle() {
+            return title;
+        }
+
+        public String getUrl() {
+            return url;
+        }
+
+        public String getExtension() {
+            return extension;
+        }
+
+        public String getMimeType() {
+            return mimeType;
         }
     }
 
