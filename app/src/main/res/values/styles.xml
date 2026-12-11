@@ -56,7 +56,7 @@
 		<item name="shapeAppearanceOverlay">@style/ShapeAppearance.Sawn.Pill</item>
 	</style>
 
-	<style name="Widget.Sawn.ActiveIndicator" parent="Widget.Material3.BottomNavigation.ActiveIndicator">
+	<style name="Widget.Sawn.ActiveIndicator" parent="Widget.Material3.BottomNavigationView.ActiveIndicator">
 		<item name="android:color">@color/sawn_indicator</item>
 	</style>
 </resources>
