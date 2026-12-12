@@ -41,6 +41,8 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.MuslimMedia.ans.R;
+import com.MuslimMedia.ans.crash.CrashActivity;
+import com.MuslimMedia.ans.crash.CrashReporter;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 import com.google.android.material.card.MaterialCardView;
 import com.google.android.material.chip.Chip;
@@ -140,6 +142,7 @@ public final class SawnYoutubeActivity extends AppCompatActivity {
     private String currentVideoUrl;
     private long sleepTimerDeadlineMs;
     private int currentTab = TAB_EXPLORE;
+    private String statusErrorReportPath;
 
     // الواجهة
     private PlayerView playerView;
@@ -405,8 +408,31 @@ public final class SawnYoutubeActivity extends AppCompatActivity {
     }
 
     private void setStatus(String text) {
+        statusErrorReportPath = null;
+        statusView.setOnClickListener(null);
+        statusView.setClickable(false);
+        statusView.setBackgroundResource(R.drawable.bg_status);
         statusView.setText(text);
         statusView.setVisibility(text == null || text.isEmpty() ? View.GONE : View.VISIBLE);
+    }
+
+    /** يعرض الخطأ بلون أحمر ويحفظ له تقريرًا مفصّلًا يُفتح بالضغط على الرسالة. */
+    private void setErrorStatus(String text, String where, Throwable error) {
+        java.io.File report = CrashReporter.reportHandled(this, where, error);
+        statusErrorReportPath = report.getAbsolutePath();
+        statusView.setText(text + "\n⚠ اضغط هنا لعرض تقرير الخطأ ومشاركته");
+        statusView.setBackgroundResource(R.drawable.bg_status_error);
+        statusView.setVisibility(View.VISIBLE);
+        statusView.setClickable(true);
+        statusView.setOnClickListener(view -> openErrorReport(statusErrorReportPath));
+    }
+
+    private void openErrorReport(@Nullable String path) {
+        Intent intent = new Intent(this, CrashActivity.class);
+        if (path != null) {
+            intent.putExtra(CrashReporter.EXTRA_REPORT_PATH, path);
+        }
+        startActivity(intent);
     }
 
     // ------------------------------------------------------------------ القوائم
@@ -482,6 +508,7 @@ public final class SawnYoutubeActivity extends AppCompatActivity {
     }
 
     private void search(String query) {
+        CrashReporter.breadcrumb("youtube.search \"" + query + "\"");
         final int requestId = listSequence.incrementAndGet();
         videosAdapter.submit(Collections.<SawnYoutubeExtractor.VideoResult>emptyList());
         setListLoading(true);
@@ -495,12 +522,12 @@ public final class SawnYoutubeActivity extends AppCompatActivity {
                         showResults(results, null);
                     }
                 });
-            } catch (IOException | ExtractionException | RuntimeException | LinkageError error) {
+            } catch (Throwable error) {
                 Log.e(TAG, "YouTube search failed", error);
                 mainHandler.post(() -> {
                     if (requestId == listSequence.get()) {
                         setListLoading(false);
-                        setStatus("تعذّر البحث: " + readableError(error));
+                        setErrorStatus("تعذّر البحث: " + readableError(error), "youtube.search", error);
                     }
                 });
             }
@@ -532,12 +559,12 @@ public final class SawnYoutubeActivity extends AppCompatActivity {
                         showResults(channel.getVideos(), "أحدث فيديوهات: " + channel.getName());
                     }
                 });
-            } catch (IOException | ExtractionException | RuntimeException | LinkageError error) {
+            } catch (Throwable error) {
                 Log.e(TAG, "Could not load subscribed YouTube channel " + channelUrl, error);
                 mainHandler.post(() -> {
                     if (requestId == listSequence.get()) {
                         setListLoading(false);
-                        setStatus("تعذّر تحميل القناة: " + readableError(error));
+                        setErrorStatus("تعذّر تحميل القناة: " + readableError(error), "youtube.loadChannel", error);
                     }
                 });
             }
@@ -686,6 +713,7 @@ public final class SawnYoutubeActivity extends AppCompatActivity {
 
             @Override
             public void onPlaybackStateChanged(int playbackState) {
+                CrashReporter.breadcrumb("player state=" + playbackState);
                 boolean buffering = playbackState == Player.STATE_BUFFERING;
                 playerLoading.setVisibility(buffering ? View.VISIBLE : View.GONE);
             }
@@ -694,7 +722,7 @@ public final class SawnYoutubeActivity extends AppCompatActivity {
             public void onPlayerError(PlaybackException error) {
                 Log.e(TAG, "YouTube playback failed", error);
                 playerLoading.setVisibility(View.GONE);
-                setStatus("تعذّر التشغيل: " + error.getErrorCodeName());
+                setErrorStatus("تعذّر التشغيل: " + error.getErrorCodeName(), "youtube.player.onPlayerError", error);
             }
         });
     }
@@ -739,6 +767,7 @@ public final class SawnYoutubeActivity extends AppCompatActivity {
             setStatus("رابط فيديو يوتيوب غير مدعوم.");
             return;
         }
+        CrashReporter.breadcrumb("youtube.openVideo " + url + " (musicless=" + musiclessEnabled + ")");
         currentVideoUrl = url;
         videosAdapter.setPlayingUrl(url);
         showPlayer();
@@ -764,6 +793,7 @@ public final class SawnYoutubeActivity extends AppCompatActivity {
                     if (requestId != playSequence.get() || player == null) {
                         return;
                     }
+                    CrashReporter.breadcrumb("youtube.extracted ok mime=" + playback.getMimeType());
                     String uploader = playback.getUploader() == null
                             ? "" : "\n" + playback.getUploader();
                     nowPlaying.setText(playback.getTitle() + uploader);
@@ -777,7 +807,7 @@ public final class SawnYoutubeActivity extends AppCompatActivity {
                     player.prepare();
                     player.play();
                 });
-            } catch (IOException | ExtractionException | RuntimeException | LinkageError error) {
+            } catch (Throwable error) {
                 Log.e(TAG, "YouTube video extraction failed for " + url, error);
                 mainHandler.post(() -> {
                     if (requestId == playSequence.get()) {
@@ -786,7 +816,7 @@ public final class SawnYoutubeActivity extends AppCompatActivity {
                             message += "\nإذا تعذّر التشغيل المباشر، يمكنك إعداد خادم Invidious "
                                     + "من تبويب الإعدادات.";
                         }
-                        setStatus(message);
+                        setErrorStatus(message, "youtube.openVideo", error);
                         hidePlayer();
                     }
                 });
@@ -940,7 +970,7 @@ public final class SawnYoutubeActivity extends AppCompatActivity {
                         return;
                     }
                     Log.e(TAG, "Could not initialize music-separation engine", failure);
-                    setStatus("تعذّر تهيئة إزالة الموسيقى: " + readableError(failure));
+                    setErrorStatus("تعذّر تهيئة إزالة الموسيقى: " + readableError(failure), "youtube.musicless.init", failure);
                 }
             });
         } else if (musiclessModels.status == MusiclessModels.Status.DOWNLOADING) {
@@ -981,6 +1011,7 @@ public final class SawnYoutubeActivity extends AppCompatActivity {
         });
         findViewById(R.id.btnSleepTimer).setOnClickListener(view -> showSleepTimerOptions());
         findViewById(R.id.btnInvidious).setOnClickListener(view -> showInvidiousSettings());
+        findViewById(R.id.btnErrorReports).setOnClickListener(view -> openErrorReport(null));
     }
 
     private void updateInvidiousStatus() {
@@ -1062,13 +1093,14 @@ public final class SawnYoutubeActivity extends AppCompatActivity {
                         setStatus("بدأ تنزيل الفيديو الأصلي (بموسيقاه). تابعه من تبويب التنزيلات.");
                     } catch (IllegalArgumentException | IllegalStateException error) {
                         Log.e(TAG, "Could not enqueue YouTube download", error);
-                        setStatus("تعذّر بدء التنزيل: " + readableError(error));
+                        setErrorStatus("تعذّر بدء التنزيل: " + readableError(error), "youtube.enqueueDownload", error);
                     }
                 });
-            } catch (IOException | ExtractionException | RuntimeException | LinkageError error) {
+            } catch (Throwable error) {
                 Log.e(TAG, "Could not prepare YouTube download for " + videoUrl, error);
                 mainHandler.post(() ->
-                        setStatus("تعذّر تجهيز التنزيل: " + readableError(error)));
+                        setErrorStatus("تعذّر تجهيز التنزيل: " + readableError(error),
+                                "youtube.prepareDownload", error));
             }
         });
     }

@@ -486,6 +486,41 @@
 							app:cornerRadius="16dp" />
 					</LinearLayout>
 
+					<!-- تقارير الأخطاء -->
+					<LinearLayout
+						android:layout_width="match_parent"
+						android:layout_height="wrap_content"
+						android:layout_marginTop="12dp"
+						android:background="@drawable/bg_card_panel"
+						android:orientation="vertical"
+						android:padding="18dp">
+						<TextView
+							android:layout_width="match_parent"
+							android:layout_height="wrap_content"
+							android:gravity="right"
+							android:text="تقارير الأخطاء"
+							android:textColor="@color/sawn_text"
+							android:textSize="17sp"
+							android:textStyle="bold" />
+						<TextView
+							android:layout_width="match_parent"
+							android:layout_height="wrap_content"
+							android:layout_marginTop="6dp"
+							android:gravity="right"
+							android:text="أي خطأ في التطبيق يُحفظ له تقرير مفصّل (مكان الخطأ، الجهاز، السجل). افتحه وانسخه أو شاركه للمطوّر."
+							android:textColor="@color/sawn_text_muted"
+							android:textSize="12sp" />
+						<com.google.android.material.button.MaterialButton
+							android:id="@+id/btnErrorReports"
+							android:layout_width="match_parent"
+							android:layout_height="wrap_content"
+							android:layout_marginTop="12dp"
+							android:text="عرض التقارير"
+							app:backgroundTint="@color/sawn_surface_2"
+							app:cornerRadius="16dp"
+							app:icon="@drawable/ic_sawn_warning" />
+					</LinearLayout>
+
 					<!-- ملاحظة صادقة -->
 					<TextView
 						android:layout_width="match_parent"

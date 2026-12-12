@@ -1,0 +1,6 @@
+<resources>
+	<color name="sawn_code_bg">#0A1512</color>
+	<color name="sawn_log_muted">#6F8A81</color>
+	<color name="sawn_key">#7FE3BE</color>
+	<color name="sawn_error_surface">#2A171A</color>
+</resources>

@@ -81,5 +81,22 @@
 		<uses-library
 			android:name="org.apache.http.legacy"
 			android:required="false" />
+		<activity
+			android:name=".crash.CrashActivity"
+			android:configChanges="orientation|screenSize|keyboardHidden|smallestScreenSize|screenLayout"
+			android:excludeFromRecents="true"
+			android:exported="false"
+			android:process=":crash"
+			android:taskAffinity=""
+			android:theme="@style/Theme.Sawn" />
+		<provider
+			android:name=".crash.CrashFileProvider"
+			android:authorities="${applicationId}.crashfiles"
+			android:exported="false"
+			android:grantUriPermissions="true">
+			<meta-data
+				android:name="android.support.FILE_PROVIDER_PATHS"
+				android:resource="@xml/crash_file_paths" />
+		</provider>
 	</application>
 </manifest>

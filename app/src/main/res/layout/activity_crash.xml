@@ -1,0 +1,313 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout
+	xmlns:android="http://schemas.android.com/apk/res/android"
+	xmlns:app="http://schemas.android.com/apk/res-auto"
+	android:layout_width="match_parent"
+	android:layout_height="match_parent"
+	android:background="@drawable/bg_sawn_gradient">
+
+	<ScrollView
+		android:layout_width="match_parent"
+		android:layout_height="match_parent"
+		android:fillViewport="true"
+		android:scrollbars="none">
+		<LinearLayout
+			android:layout_width="match_parent"
+			android:layout_height="wrap_content"
+			android:orientation="vertical"
+			android:padding="16dp">
+
+			<!-- الترويسة -->
+			<LinearLayout
+				android:id="@+id/headerRow"
+				android:layout_width="match_parent"
+				android:layout_height="wrap_content"
+				android:gravity="center_vertical"
+				android:orientation="horizontal"
+				android:paddingTop="8dp"
+				android:paddingBottom="14dp">
+				<LinearLayout
+					android:layout_width="0dp"
+					android:layout_height="wrap_content"
+					android:layout_weight="1"
+					android:orientation="vertical">
+					<TextView
+						android:id="@+id/headerTitle"
+						android:layout_width="match_parent"
+						android:layout_height="wrap_content"
+						android:gravity="right"
+						android:text="حدث خطأ غير متوقع"
+						android:textColor="@color/sawn_text"
+						android:textSize="22sp"
+						android:textStyle="bold" />
+					<TextView
+						android:id="@+id/headerSub"
+						android:layout_width="match_parent"
+						android:layout_height="wrap_content"
+						android:layout_marginTop="4dp"
+						android:gravity="right"
+						android:lineSpacingExtra="2dp"
+						android:text="حفظنا تقريرًا مفصّلًا. انسخه أو شاركه وأرسله للمطوّر."
+						android:textColor="@color/sawn_gold"
+						android:textSize="13sp" />
+				</LinearLayout>
+				<FrameLayout
+					android:layout_width="52dp"
+					android:layout_height="52dp"
+					android:layout_marginLeft="12dp"
+					android:background="@drawable/bg_error_badge">
+					<ImageView
+						android:layout_width="28dp"
+						android:layout_height="28dp"
+						android:layout_gravity="center"
+						android:src="@drawable/ic_sawn_warning"
+						android:tint="@color/sawn_bg_0" />
+				</FrameLayout>
+			</LinearLayout>
+
+			<TextView
+				android:id="@+id/tvEmpty"
+				android:layout_width="match_parent"
+				android:layout_height="wrap_content"
+				android:background="@drawable/bg_card_panel"
+				android:gravity="center"
+				android:padding="28dp"
+				android:text="لا توجد تقارير محفوظة."
+				android:textColor="@color/sawn_text_muted"
+				android:textSize="15sp"
+				android:visibility="gone" />
+
+			<!-- بطاقات الملخص -->
+			<LinearLayout
+				android:id="@+id/contentGroup"
+				android:layout_width="match_parent"
+				android:layout_height="wrap_content"
+				android:orientation="vertical">
+
+				<LinearLayout
+					android:layout_width="match_parent"
+					android:layout_height="wrap_content"
+					android:background="@drawable/bg_card_error"
+					android:orientation="vertical"
+					android:padding="16dp">
+					<TextView
+						android:id="@+id/tvKind"
+						android:layout_width="match_parent"
+						android:layout_height="wrap_content"
+						android:gravity="right"
+						android:textColor="@color/sawn_gold"
+						android:textSize="12sp"
+						android:textStyle="bold" />
+					<TextView
+						android:id="@+id/tvErrTitle"
+						android:layout_width="match_parent"
+						android:layout_height="wrap_content"
+						android:layout_marginTop="6dp"
+						android:gravity="left"
+						android:lineSpacingExtra="2dp"
+						android:textColor="@color/sawn_danger"
+						android:textDirection="ltr"
+						android:textIsSelectable="true"
+						android:textSize="14sp"
+						android:textStyle="bold" />
+
+					<TextView
+						android:layout_width="match_parent"
+						android:layout_height="wrap_content"
+						android:layout_marginTop="14dp"
+						android:gravity="right"
+						android:text="📍 مكان الخطأ في كودك"
+						android:textColor="@color/sawn_text_muted"
+						android:textSize="12sp" />
+					<TextView
+						android:id="@+id/tvLocation"
+						android:layout_width="match_parent"
+						android:layout_height="wrap_content"
+						android:layout_marginTop="4dp"
+						android:background="@drawable/bg_code"
+						android:fontFamily="monospace"
+						android:gravity="left"
+						android:padding="10dp"
+						android:textColor="@color/sawn_emerald"
+						android:textDirection="ltr"
+						android:textIsSelectable="true"
+						android:textSize="12sp" />
+
+					<TextView
+						android:layout_width="match_parent"
+						android:layout_height="wrap_content"
+						android:layout_marginTop="12dp"
+						android:gravity="right"
+						android:text="🧬 أصل الخطأ (Root cause)"
+						android:textColor="@color/sawn_text_muted"
+						android:textSize="12sp" />
+					<TextView
+						android:id="@+id/tvRoot"
+						android:layout_width="match_parent"
+						android:layout_height="wrap_content"
+						android:layout_marginTop="4dp"
+						android:background="@drawable/bg_code"
+						android:fontFamily="monospace"
+						android:gravity="left"
+						android:padding="10dp"
+						android:textColor="@color/sawn_text"
+						android:textDirection="ltr"
+						android:textIsSelectable="true"
+						android:textSize="12sp" />
+
+					<TextView
+						android:id="@+id/tvMeta"
+						android:layout_width="match_parent"
+						android:layout_height="wrap_content"
+						android:layout_marginTop="12dp"
+						android:gravity="right"
+						android:lineSpacingExtra="3dp"
+						android:textColor="@color/sawn_text_muted"
+						android:textIsSelectable="true"
+						android:textSize="12sp" />
+				</LinearLayout>
+
+				<LinearLayout
+					android:layout_width="match_parent"
+					android:layout_height="wrap_content"
+					android:layout_marginTop="12dp"
+					android:background="@drawable/bg_card_panel"
+					android:orientation="vertical"
+					android:padding="16dp">
+					<TextView
+						android:layout_width="match_parent"
+						android:layout_height="wrap_content"
+						android:gravity="right"
+						android:text="💡 التشخيص المقترح"
+						android:textColor="@color/sawn_emerald"
+						android:textSize="14sp"
+						android:textStyle="bold" />
+					<TextView
+						android:id="@+id/tvHint"
+						android:layout_width="match_parent"
+						android:layout_height="wrap_content"
+						android:layout_marginTop="6dp"
+						android:gravity="right"
+						android:lineSpacingExtra="4dp"
+						android:textColor="@color/sawn_text"
+						android:textIsSelectable="true"
+						android:textSize="13sp" />
+				</LinearLayout>
+
+				<!-- أزرار الإرسال -->
+				<LinearLayout
+					android:layout_width="match_parent"
+					android:layout_height="wrap_content"
+					android:layout_marginTop="14dp"
+					android:orientation="horizontal">
+					<com.google.android.material.button.MaterialButton
+						android:id="@+id/btnShare"
+						android:layout_width="0dp"
+						android:layout_height="wrap_content"
+						android:layout_marginRight="6dp"
+						android:layout_weight="1"
+						android:text="مشاركة"
+						app:backgroundTint="@color/sawn_gold"
+						android:textColor="@color/sawn_bg_0"
+						app:cornerRadius="16dp"
+						app:icon="@drawable/ic_sawn_share"
+						app:iconTint="@color/sawn_bg_0" />
+					<com.google.android.material.button.MaterialButton
+						android:id="@+id/btnCopy"
+						android:layout_width="0dp"
+						android:layout_height="wrap_content"
+						android:layout_marginLeft="6dp"
+						android:layout_weight="1"
+						android:text="نسخ التقرير"
+						app:cornerRadius="16dp"
+						app:icon="@drawable/ic_sawn_copy" />
+				</LinearLayout>
+				<com.google.android.material.button.MaterialButton
+					android:id="@+id/btnFile"
+					style="@style/Widget.Material3.Button.TonalButton"
+					android:layout_width="match_parent"
+					android:layout_height="wrap_content"
+					android:layout_marginTop="8dp"
+					android:text="إرسال كملف (تقرير كامل)"
+					app:backgroundTint="@color/sawn_surface_2"
+					app:cornerRadius="16dp"
+					app:icon="@drawable/ic_sawn_file" />
+			</LinearLayout>
+
+			<!-- أزرار عامة -->
+			<LinearLayout
+				android:layout_width="match_parent"
+				android:layout_height="wrap_content"
+				android:layout_marginTop="8dp"
+				android:orientation="horizontal">
+				<com.google.android.material.button.MaterialButton
+					android:id="@+id/btnClose"
+					style="@style/Widget.Material3.Button.OutlinedButton"
+					android:layout_width="0dp"
+					android:layout_height="wrap_content"
+					android:layout_marginRight="4dp"
+					android:layout_weight="1"
+					android:text="إغلاق"
+					app:cornerRadius="16dp"
+					app:strokeColor="@color/sawn_stroke" />
+				<com.google.android.material.button.MaterialButton
+					android:id="@+id/btnRestart"
+					style="@style/Widget.Material3.Button.TonalButton"
+					android:layout_width="0dp"
+					android:layout_height="wrap_content"
+					android:layout_marginLeft="4dp"
+					android:layout_marginRight="4dp"
+					android:layout_weight="1"
+					android:text="إعادة تشغيل"
+					app:backgroundTint="@color/sawn_surface_2"
+					app:cornerRadius="16dp"
+					app:icon="@drawable/ic_sawn_restart" />
+				<com.google.android.material.button.MaterialButton
+					android:id="@+id/btnHistory"
+					style="@style/Widget.Material3.Button.TonalButton"
+					android:layout_width="0dp"
+					android:layout_height="wrap_content"
+					android:layout_marginLeft="4dp"
+					android:layout_weight="1"
+					android:text="السابقة"
+					app:backgroundTint="@color/sawn_surface_2"
+					app:cornerRadius="16dp"
+					app:icon="@drawable/ic_sawn_history" />
+			</LinearLayout>
+
+			<!-- التقرير الكامل -->
+			<LinearLayout
+				android:id="@+id/reportCard"
+				android:layout_width="match_parent"
+				android:layout_height="wrap_content"
+				android:layout_marginTop="16dp"
+				android:background="@drawable/bg_code"
+				android:orientation="vertical"
+				android:padding="12dp">
+				<TextView
+					android:layout_width="match_parent"
+					android:layout_height="wrap_content"
+					android:gravity="right"
+					android:text="التقرير الكامل (ملوّن · اضغط مطوّلًا للتحديد)"
+					android:textColor="@color/sawn_gold"
+					android:textSize="13sp"
+					android:textStyle="bold" />
+				<HorizontalScrollView
+					android:layout_width="match_parent"
+					android:layout_height="wrap_content"
+					android:layout_marginTop="8dp">
+					<TextView
+						android:id="@+id/tvReport"
+						android:layout_width="wrap_content"
+						android:layout_height="wrap_content"
+						android:fontFamily="monospace"
+						android:lineSpacingExtra="2dp"
+						android:textColor="@color/sawn_text"
+						android:textDirection="ltr"
+						android:textIsSelectable="true"
+						android:textSize="11sp" />
+				</HorizontalScrollView>
+			</LinearLayout>
+		</LinearLayout>
+	</ScrollView>
+</FrameLayout>
