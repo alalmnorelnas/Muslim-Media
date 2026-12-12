@@ -299,8 +299,8 @@ public final class CrashActivity extends AppCompatActivity {
                     .setType("text/plain")
                     .putExtra(Intent.EXTRA_SUBJECT, "تقرير خطأ - Muslim Media")
                     .putExtra(Intent.EXTRA_STREAM, uri)
-                    .setClipData(ClipData.newRawUri("تقرير الخطأ", uri))
                     .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            send.setClipData(ClipData.newRawUri("تقرير الخطأ", uri));
             startChooser(send, "إرسال التقرير كملف");
         } catch (IllegalArgumentException error) {
             toast("تعذّر تجهيز الملف: " + error.getMessage());
