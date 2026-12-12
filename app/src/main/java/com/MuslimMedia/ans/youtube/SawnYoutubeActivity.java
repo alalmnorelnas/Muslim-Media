@@ -1078,7 +1078,9 @@ public final class SawnYoutubeActivity extends AppCompatActivity {
                         DownloadManager.Request request =
                                 new DownloadManager.Request(Uri.parse(info.getUrl()))
                                         .setTitle(title)
-                                        .setDescription("نسخة الفيديو الأصلية؛ لا تُزال الموسيقى من التنزيل")
+                                        .setDescription(info.isAudioOnly()
+                                                ? "ملف صوتي أصلي؛ لا تُزال منه الموسيقى"
+                                                : "نسخة الفيديو الأصلية؛ لا تُزال الموسيقى من التنزيل")
                                         .addRequestHeader("User-Agent",
                                                 SawnYoutubeExtractor.USER_AGENT)
                                         .setNotificationVisibility(
@@ -1090,7 +1092,9 @@ public final class SawnYoutubeActivity extends AppCompatActivity {
                             request.setMimeType(info.getMimeType());
                         }
                         downloadManager.enqueue(request);
-                        setStatus("بدأ تنزيل الفيديو الأصلي (بموسيقاه). تابعه من تبويب التنزيلات.");
+                        setStatus(info.isAudioOnly()
+                                ? "لم يوفّر يوتيوب فيديو كاملًا متوافقًا، فبدأ تنزيل الصوت فقط (بموسيقاه). تابعه من تبويب التنزيلات."
+                                : "بدأ تنزيل الفيديو الأصلي (بموسيقاه). تابعه من تبويب التنزيلات.");
                     } catch (IllegalArgumentException | IllegalStateException error) {
                         Log.e(TAG, "Could not enqueue YouTube download", error);
                         setErrorStatus("تعذّر بدء التنزيل: " + readableError(error), "youtube.enqueueDownload", error);

@@ -22,6 +22,9 @@ import org.schabi.newpipe.extractor.exceptions.ReCaptchaException;
 import org.schabi.newpipe.extractor.ListExtractor;
 import org.schabi.newpipe.extractor.linkhandler.ListLinkHandler;
 import org.schabi.newpipe.extractor.search.SearchInfo;
+import org.schabi.newpipe.extractor.MediaFormat;
+import org.schabi.newpipe.extractor.stream.AudioStream;
+import org.schabi.newpipe.extractor.stream.DeliveryMethod;
 import org.schabi.newpipe.extractor.stream.StreamInfo;
 import org.schabi.newpipe.extractor.stream.StreamInfoItem;
 import org.schabi.newpipe.extractor.stream.VideoStream;
@@ -86,12 +89,15 @@ public final class SawnYoutubeExtractor {
         String normalizedUrl = YouTubeSubscriptionStore.normalizeChannelUrl(channelUrl);
         StreamingService youtube = ServiceList.YouTube;
         ChannelExtractor extractor = youtube.getChannelExtractor(normalizedUrl);
+        // في NewPipeExtractor الحديث لا تُجلب الصفحة تلقائيًا من getInfo(extractor)
+        extractor.fetchPage();
         ChannelInfo channel = ChannelInfo.getInfo(extractor);
         List<ListLinkHandler> tabs = channel.getTabs();
         if (tabs == null || tabs.isEmpty()) {
             throw new IOException("YouTube did not provide channel video tabs");
         }
         ChannelTabExtractor videosExtractor = youtube.getChannelTabExtractor(tabs.get(0));
+        videosExtractor.fetchPage();
         ListExtractor.InfoItemsPage<InfoItem> page = videosExtractor.getInitialPage();
         List<VideoResult> videos = new ArrayList<>();
         for (InfoItem item : page.getItems()) {
@@ -162,10 +168,36 @@ public final class SawnYoutubeExtractor {
             }
         }
         if (bestStream == null) {
-            throw new IOException("YouTube did not provide a downloadable progressive stream");
+            // يوتيوب لم يعد يوفّر فيديو كاملًا (صوت+صورة) في ملف واحد لأغلب الفيديوهات؛
+            // نحمّل أفضل ملف صوتي مباشر بدلًا منه (م4أ مفضّل لأنه يعمل في كل المشغلات).
+            AudioStream bestAudio = null;
+            for (AudioStream audio : streamInfo.getAudioStreams()) {
+                if (!audio.isUrl() || !isHttpsUrl(audio.getContent()) || audio.getFormat() == null
+                        || audio.getDeliveryMethod() != DeliveryMethod.PROGRESSIVE_HTTP) {
+                    continue;
+                }
+                if (bestAudio == null || isBetterAudio(audio, bestAudio)) {
+                    bestAudio = audio;
+                }
+            }
+            if (bestAudio == null) {
+                throw new IOException("YouTube did not provide a downloadable stream "
+                        + "(no progressive video and no progressive audio)");
+            }
+            return new DownloadInfo(streamInfo.getName(), bestAudio.getContent(),
+                    bestAudio.getFormat().getSuffix(), bestAudio.getFormat().getMimeType(), true);
         }
         return new DownloadInfo(streamInfo.getName(), bestStream.getContent(),
-                bestStream.getFormat().getSuffix(), bestStream.getFormat().getMimeType());
+                bestStream.getFormat().getSuffix(), bestStream.getFormat().getMimeType(), false);
+    }
+
+    private static boolean isBetterAudio(AudioStream candidate, AudioStream current) {
+        boolean candidateM4a = candidate.getFormat() == MediaFormat.M4A;
+        boolean currentM4a = current.getFormat() == MediaFormat.M4A;
+        if (candidateM4a != currentM4a) {
+            return candidateM4a;
+        }
+        return candidate.getAverageBitrate() > current.getAverageBitrate();
     }
 
     public static PlaybackInfo getPlaybackInfo(String url)
@@ -611,12 +643,20 @@ public final class SawnYoutubeExtractor {
         private final String url;
         private final String extension;
         private final String mimeType;
+        private final boolean audioOnly;
 
-        private DownloadInfo(String title, String url, String extension, String mimeType) {
+        private DownloadInfo(String title, String url, String extension, String mimeType,
+                boolean audioOnly) {
             this.title = title;
             this.url = url;
             this.extension = extension;
             this.mimeType = mimeType;
+            this.audioOnly = audioOnly;
+        }
+
+        /** true إذا كان التنزيل صوتًا فقط لأن يوتيوب لم يوفّر فيديو كاملًا في ملف واحد. */
+        public boolean isAudioOnly() {
+            return audioOnly;
         }
 
         public String getTitle() {
