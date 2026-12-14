@@ -37,7 +37,7 @@
 						android:layout_height="wrap_content"
 						android:gravity="right"
 						android:text="حدث خطأ غير متوقع"
-						android:textColor="@color/sawn_text"
+						android:textColor="?attr/sawnText"
 						android:textSize="22sp"
 						android:textStyle="bold" />
 					<TextView
@@ -48,7 +48,7 @@
 						android:gravity="right"
 						android:lineSpacingExtra="2dp"
 						android:text="حفظنا تقريرًا مفصّلًا. انسخه أو شاركه وأرسله للمطوّر."
-						android:textColor="@color/sawn_gold"
+						android:textColor="?attr/sawnAccent"
 						android:textSize="13sp" />
 				</LinearLayout>
 				<FrameLayout
@@ -61,7 +61,7 @@
 						android:layout_height="28dp"
 						android:layout_gravity="center"
 						android:src="@drawable/ic_sawn_warning"
-						android:tint="@color/sawn_bg_0" />
+						android:tint="?attr/sawnOnPrimary" />
 				</FrameLayout>
 			</LinearLayout>
 
@@ -73,7 +73,7 @@
 				android:gravity="center"
 				android:padding="28dp"
 				android:text="لا توجد تقارير محفوظة."
-				android:textColor="@color/sawn_text_muted"
+				android:textColor="?attr/sawnMuted"
 				android:textSize="15sp"
 				android:visibility="gone" />
 
@@ -95,7 +95,7 @@
 						android:layout_width="match_parent"
 						android:layout_height="wrap_content"
 						android:gravity="right"
-						android:textColor="@color/sawn_gold"
+						android:textColor="?attr/sawnAccent"
 						android:textSize="12sp"
 						android:textStyle="bold" />
 					<TextView
@@ -105,7 +105,7 @@
 						android:layout_marginTop="6dp"
 						android:gravity="left"
 						android:lineSpacingExtra="2dp"
-						android:textColor="@color/sawn_danger"
+						android:textColor="?attr/sawnDanger"
 						android:textDirection="ltr"
 						android:textIsSelectable="true"
 						android:textSize="14sp"
@@ -117,7 +117,7 @@
 						android:layout_marginTop="14dp"
 						android:gravity="right"
 						android:text="📍 مكان الخطأ في كودك"
-						android:textColor="@color/sawn_text_muted"
+						android:textColor="?attr/sawnMuted"
 						android:textSize="12sp" />
 					<TextView
 						android:id="@+id/tvLocation"
@@ -128,7 +128,7 @@
 						android:fontFamily="monospace"
 						android:gravity="left"
 						android:padding="10dp"
-						android:textColor="@color/sawn_emerald"
+						android:textColor="?attr/sawnPrimary"
 						android:textDirection="ltr"
 						android:textIsSelectable="true"
 						android:textSize="12sp" />
@@ -139,7 +139,7 @@
 						android:layout_marginTop="12dp"
 						android:gravity="right"
 						android:text="🧬 أصل الخطأ (Root cause)"
-						android:textColor="@color/sawn_text_muted"
+						android:textColor="?attr/sawnMuted"
 						android:textSize="12sp" />
 					<TextView
 						android:id="@+id/tvRoot"
@@ -150,7 +150,7 @@
 						android:fontFamily="monospace"
 						android:gravity="left"
 						android:padding="10dp"
-						android:textColor="@color/sawn_text"
+						android:textColor="?attr/sawnText"
 						android:textDirection="ltr"
 						android:textIsSelectable="true"
 						android:textSize="12sp" />
@@ -162,7 +162,7 @@
 						android:layout_marginTop="12dp"
 						android:gravity="right"
 						android:lineSpacingExtra="3dp"
-						android:textColor="@color/sawn_text_muted"
+						android:textColor="?attr/sawnMuted"
 						android:textIsSelectable="true"
 						android:textSize="12sp" />
 				</LinearLayout>
@@ -179,7 +179,7 @@
 						android:layout_height="wrap_content"
 						android:gravity="right"
 						android:text="💡 التشخيص المقترح"
-						android:textColor="@color/sawn_emerald"
+						android:textColor="?attr/sawnPrimary"
 						android:textSize="14sp"
 						android:textStyle="bold" />
 					<TextView
@@ -189,7 +189,7 @@
 						android:layout_marginTop="6dp"
 						android:gravity="right"
 						android:lineSpacingExtra="4dp"
-						android:textColor="@color/sawn_text"
+						android:textColor="?attr/sawnText"
 						android:textIsSelectable="true"
 						android:textSize="13sp" />
 				</LinearLayout>
@@ -207,11 +207,11 @@
 						android:layout_marginRight="6dp"
 						android:layout_weight="1"
 						android:text="مشاركة"
-						app:backgroundTint="@color/sawn_gold"
-						android:textColor="@color/sawn_bg_0"
+						app:backgroundTint="?attr/sawnAccent"
+						android:textColor="?attr/sawnOnPrimary"
 						app:cornerRadius="16dp"
 						app:icon="@drawable/ic_sawn_share"
-						app:iconTint="@color/sawn_bg_0" />
+						app:iconTint="?attr/sawnOnPrimary" />
 					<com.google.android.material.button.MaterialButton
 						android:id="@+id/btnCopy"
 						android:layout_width="0dp"
@@ -229,7 +229,7 @@
 					android:layout_height="wrap_content"
 					android:layout_marginTop="8dp"
 					android:text="إرسال كملف (تقرير كامل)"
-					app:backgroundTint="@color/sawn_surface_2"
+					app:backgroundTint="?attr/sawnSurface2"
 					app:cornerRadius="16dp"
 					app:icon="@drawable/ic_sawn_file" />
 			</LinearLayout>
@@ -249,7 +249,7 @@
 					android:layout_weight="1"
 					android:text="إغلاق"
 					app:cornerRadius="16dp"
-					app:strokeColor="@color/sawn_stroke" />
+					app:strokeColor="?attr/sawnStroke" />
 				<com.google.android.material.button.MaterialButton
 					android:id="@+id/btnRestart"
 					style="@style/Widget.Material3.Button.TonalButton"
@@ -259,7 +259,7 @@
 					android:layout_marginRight="4dp"
 					android:layout_weight="1"
 					android:text="إعادة تشغيل"
-					app:backgroundTint="@color/sawn_surface_2"
+					app:backgroundTint="?attr/sawnSurface2"
 					app:cornerRadius="16dp"
 					app:icon="@drawable/ic_sawn_restart" />
 				<com.google.android.material.button.MaterialButton
@@ -270,7 +270,7 @@
 					android:layout_marginLeft="4dp"
 					android:layout_weight="1"
 					android:text="السابقة"
-					app:backgroundTint="@color/sawn_surface_2"
+					app:backgroundTint="?attr/sawnSurface2"
 					app:cornerRadius="16dp"
 					app:icon="@drawable/ic_sawn_history" />
 			</LinearLayout>
@@ -289,7 +289,7 @@
 					android:layout_height="wrap_content"
 					android:gravity="right"
 					android:text="التقرير الكامل (ملوّن · اضغط مطوّلًا للتحديد)"
-					android:textColor="@color/sawn_gold"
+					android:textColor="?attr/sawnAccent"
 					android:textSize="13sp"
 					android:textStyle="bold" />
 				<HorizontalScrollView
@@ -302,7 +302,7 @@
 						android:layout_height="wrap_content"
 						android:fontFamily="monospace"
 						android:lineSpacingExtra="2dp"
-						android:textColor="@color/sawn_text"
+						android:textColor="?attr/sawnText"
 						android:textDirection="ltr"
 						android:textIsSelectable="true"
 						android:textSize="11sp" />

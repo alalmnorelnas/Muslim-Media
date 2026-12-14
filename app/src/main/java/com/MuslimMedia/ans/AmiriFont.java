@@ -3,66 +3,43 @@ package com.MuslimMedia.ans;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Context;
-import android.graphics.Typeface;
 import android.view.View;
-import android.view.ViewGroup;
-import android.widget.TextView;
 import android.widget.Toast;
 
-public final class AmiriFont {
-	private static Typeface typeface;
+import com.MuslimMedia.ans.ui.ThemeManager;
 
+/**
+ * اسم قديم محفوظ للتوافق: كل الشاشات كانت تستدعيه لتطبيق خط "أميري".
+ * الآن يمرّر الطلب إلى {@link ThemeManager} فيُطبَّق الخط والثيم الذي اختاره المستخدم.
+ */
+public final class AmiriFont {
 	private AmiriFont() {
 	}
 
 	public static void applyToActivity(Activity activity) {
-		applyToView(activity.findViewById(android.R.id.content), activity);
+		ThemeManager.get(activity).applyFonts(activity.findViewById(android.R.id.content));
 	}
 
 	public static void applyToDialog(AlertDialog dialog) {
-		if (dialog.getWindow() != null) {
-			applyToView(dialog.getWindow().getDecorView(), dialog.getContext());
-		}
+		ThemeManager.get(dialog.getContext()).styleDialog(dialog);
 	}
 
 	public static Toast makeText(Context context, CharSequence message, int duration) {
 		Toast toast = Toast.makeText(context, message, duration);
-		View toastView = toast.getView();
-		if (toastView != null) {
-			applyToView(toastView, context);
-		}
+		styleToast(context, toast);
 		return toast;
 	}
 
 	public static Toast makeText(Context context, int messageResource, int duration) {
 		Toast toast = Toast.makeText(context, messageResource, duration);
-		View toastView = toast.getView();
-		if (toastView != null) {
-			applyToView(toastView, context);
-		}
+		styleToast(context, toast);
 		return toast;
 	}
 
-	private static void applyToView(View view, Context context) {
-		if (view instanceof TextView) {
-			((TextView) view).setTypeface(getTypeface(context));
+	private static void styleToast(Context context, Toast toast) {
+		View toastView = toast.getView();
+		if (toastView != null) {
+			ThemeManager.get(context).styleToast(toastView);
 		}
-		if (view instanceof ViewGroup) {
-			ViewGroup group = (ViewGroup) view;
-			for (int index = 0; index < group.getChildCount(); index++) {
-				applyToView(group.getChildAt(index), context);
-			}
-		}
-	}
-
-	private static Typeface getTypeface(Context context) {
-		if (typeface == null) {
-			synchronized (AmiriFont.class) {
-				if (typeface == null) {
-					typeface = Typeface.createFromAsset(context.getAssets(), "fonts/amiri.ttf");
-				}
-			}
-		}
-		return typeface;
 	}
 }

@@ -43,6 +43,8 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.MuslimMedia.ans.R;
 import com.MuslimMedia.ans.crash.CrashActivity;
 import com.MuslimMedia.ans.crash.CrashReporter;
+import com.MuslimMedia.ans.ui.ThemeManager;
+import com.MuslimMedia.ans.ui.Themed;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 import com.google.android.material.card.MaterialCardView;
 import com.google.android.material.chip.Chip;
@@ -70,7 +72,7 @@ import java.util.concurrent.atomic.AtomicInteger;
  * مع صور مصغّرة وتبويبات سفلية وأنيميشن.
  */
 @androidx.media3.common.util.UnstableApi
-public final class SawnYoutubeActivity extends AppCompatActivity {
+public final class SawnYoutubeActivity extends AppCompatActivity implements Themed {
     public static final String EXTRA_URL = "com.MuslimMedia.ans.youtube.URL";
     private static final String TAG = "SawnYouTube";
     private static final String PREFERENCES_NAME = "sawn_youtube";
@@ -183,6 +185,7 @@ public final class SawnYoutubeActivity extends AppCompatActivity {
     // ------------------------------------------------------------------ دورة الحياة
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
+        ThemeManager.applyTheme(this);
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_sawn_youtube);
 
@@ -1012,6 +1015,7 @@ public final class SawnYoutubeActivity extends AppCompatActivity {
         findViewById(R.id.btnSleepTimer).setOnClickListener(view -> showSleepTimerOptions());
         findViewById(R.id.btnInvidious).setOnClickListener(view -> showInvidiousSettings());
         findViewById(R.id.btnErrorReports).setOnClickListener(view -> openErrorReport(null));
+        findViewById(R.id.btnTheme).setOnClickListener(view -> ThemeManager.openPicker(this));
     }
 
     private void updateInvidiousStatus() {

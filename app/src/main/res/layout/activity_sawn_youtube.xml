@@ -35,7 +35,7 @@
 					android:layout_height="wrap_content"
 					android:gravity="right"
 					android:text="صَوْن · يوتيوب"
-					android:textColor="@color/sawn_text"
+					android:textColor="?attr/sawnText"
 					android:textSize="22sp"
 					android:textStyle="bold" />
 				<TextView
@@ -43,7 +43,7 @@
 					android:layout_height="wrap_content"
 					android:gravity="right"
 					android:text="صُن سمعك وبصرك"
-					android:textColor="@color/sawn_gold"
+					android:textColor="?attr/sawnAccent"
 					android:textSize="12sp" />
 			</LinearLayout>
 
@@ -58,7 +58,7 @@
 					android:layout_height="24dp"
 					android:layout_gravity="center"
 					android:src="@drawable/ic_sawn_play"
-					android:tint="@color/sawn_bg_0" />
+					android:tint="?attr/sawnOnPrimary" />
 			</FrameLayout>
 
 			<ImageButton
@@ -70,7 +70,7 @@
 				android:padding="10dp"
 				android:scaleType="fitCenter"
 				android:src="@drawable/ic_sawn_back"
-				android:tint="@color/sawn_text" />
+				android:tint="?attr/sawnText" />
 		</LinearLayout>
 
 		<!-- ===== بطاقة المشغّل ===== -->
@@ -82,10 +82,10 @@
 			android:layout_marginTop="6dp"
 			android:layout_marginRight="16dp"
 			android:visibility="gone"
-			app:cardBackgroundColor="@color/sawn_bg_0"
+			app:cardBackgroundColor="?attr/sawnBg0"
 			app:cardCornerRadius="24dp"
 			app:cardElevation="0dp"
-			app:strokeColor="@color/sawn_stroke"
+			app:strokeColor="?attr/sawnStroke"
 			app:strokeWidth="1dp">
 			<FrameLayout
 				android:layout_width="match_parent"
@@ -103,7 +103,7 @@
 					android:layout_gravity="center"
 					android:indeterminate="true"
 					android:visibility="gone"
-					app:indicatorColor="@color/sawn_emerald" />
+					app:indicatorColor="?attr/sawnPrimary" />
 			</FrameLayout>
 		</com.google.android.material.card.MaterialCardView>
 
@@ -117,7 +117,7 @@
 			android:ellipsize="end"
 			android:gravity="right"
 			android:maxLines="2"
-			android:textColor="@color/sawn_text"
+			android:textColor="?attr/sawnText"
 			android:textSize="15sp"
 			android:textStyle="bold"
 			android:visibility="gone" />
@@ -226,8 +226,8 @@
 						android:paddingLeft="14dp"
 						android:paddingRight="8dp"
 						android:singleLine="true"
-						android:textColor="@color/sawn_text"
-						android:textColorHint="@color/sawn_text_muted"
+						android:textColor="?attr/sawnText"
+						android:textColorHint="?attr/sawnMuted"
 						android:textSize="14sp" />
 					<ImageButton
 						android:id="@+id/btnSearch"
@@ -238,7 +238,7 @@
 						android:padding="9dp"
 						android:scaleType="fitCenter"
 						android:src="@drawable/ic_sawn_search"
-						android:tint="@color/sawn_bg_0" />
+						android:tint="?attr/sawnOnPrimary" />
 				</LinearLayout>
 
 				<HorizontalScrollView
@@ -273,7 +273,7 @@
 					android:paddingRight="14dp"
 					android:paddingBottom="8dp"
 					android:text="ابحث عن فيديو أو ألصق رابطه للبدء."
-					android:textColor="@color/sawn_text_muted"
+					android:textColor="?attr/sawnMuted"
 					android:textSize="12sp" />
 
 				<FrameLayout
@@ -295,7 +295,7 @@
 						android:layout_gravity="center"
 						android:indeterminate="true"
 						android:visibility="gone"
-						app:indicatorColor="@color/sawn_emerald" />
+						app:indicatorColor="?attr/sawnPrimary" />
 				</FrameLayout>
 			</LinearLayout>
 
@@ -321,7 +321,7 @@
 					android:gravity="center"
 					android:padding="32dp"
 					android:text="لا توجد اشتراكات بعد.\nاضغط على أيقونة + في أي فيديو لإضافة قناته."
-					android:textColor="@color/sawn_text_muted"
+					android:textColor="?attr/sawnMuted"
 					android:textSize="14sp" />
 			</FrameLayout>
 
@@ -346,7 +346,7 @@
 					android:gravity="center"
 					android:padding="32dp"
 					android:text="لا توجد تنزيلات بعد."
-					android:textColor="@color/sawn_text_muted"
+					android:textColor="?attr/sawnMuted"
 					android:textSize="14sp" />
 			</FrameLayout>
 
@@ -390,7 +390,7 @@
 								android:layout_weight="1"
 								android:gravity="right"
 								android:text="إزالة الموسيقى"
-								android:textColor="@color/sawn_text"
+								android:textColor="?attr/sawnText"
 								android:textSize="17sp"
 								android:textStyle="bold" />
 						</LinearLayout>
@@ -402,7 +402,7 @@
 							android:gravity="right"
 							android:lineSpacingExtra="3dp"
 							android:text="تُعالج المقاطع على هاتفك بنموذج Spleeter ويبقى صوت الكلام فقط. عند أول تشغيل يُنزَّل النموذج (نحو 36 ميغابايت). قد تبقى آثار موسيقية في بعض المقاطع."
-							android:textColor="@color/sawn_text_muted"
+							android:textColor="?attr/sawnMuted"
 							android:textSize="12sp" />
 						<com.google.android.material.progressindicator.LinearProgressIndicator
 							android:id="@+id/musiclessProgress"
@@ -410,8 +410,8 @@
 							android:layout_height="wrap_content"
 							android:layout_marginTop="12dp"
 							android:visibility="gone"
-							app:indicatorColor="@color/sawn_emerald"
-							app:trackColor="@color/sawn_surface_2"
+							app:indicatorColor="?attr/sawnPrimary"
+							app:trackColor="?attr/sawnSurface2"
 							app:trackCornerRadius="4dp" />
 					</LinearLayout>
 
@@ -428,7 +428,7 @@
 							android:layout_height="wrap_content"
 							android:gravity="right"
 							android:text="مؤقت النوم"
-							android:textColor="@color/sawn_text"
+							android:textColor="?attr/sawnText"
 							android:textSize="17sp"
 							android:textStyle="bold" />
 						<TextView
@@ -438,7 +438,7 @@
 							android:layout_marginTop="6dp"
 							android:gravity="right"
 							android:text="غير مفعّل"
-							android:textColor="@color/sawn_text_muted"
+							android:textColor="?attr/sawnMuted"
 							android:textSize="12sp" />
 						<com.google.android.material.button.MaterialButton
 							android:id="@+id/btnSleepTimer"
@@ -446,7 +446,7 @@
 							android:layout_height="wrap_content"
 							android:layout_marginTop="12dp"
 							android:text="ضبط المؤقت"
-							app:backgroundTint="@color/sawn_surface_2"
+							app:backgroundTint="?attr/sawnSurface2"
 							app:cornerRadius="16dp"
 							app:icon="@drawable/ic_sawn_timer" />
 					</LinearLayout>
@@ -464,7 +464,7 @@
 							android:layout_height="wrap_content"
 							android:gravity="right"
 							android:text="خادم تشغيل بديل (Invidious)"
-							android:textColor="@color/sawn_text"
+							android:textColor="?attr/sawnText"
 							android:textSize="17sp"
 							android:textStyle="bold" />
 						<TextView
@@ -474,7 +474,7 @@
 							android:layout_marginTop="6dp"
 							android:gravity="right"
 							android:text="اختياري: يُستخدم فقط إذا تعذّر التشغيل المباشر. استخدم خادمًا تثق به."
-							android:textColor="@color/sawn_text_muted"
+							android:textColor="?attr/sawnMuted"
 							android:textSize="12sp" />
 						<com.google.android.material.button.MaterialButton
 							android:id="@+id/btnInvidious"
@@ -482,8 +482,42 @@
 							android:layout_height="wrap_content"
 							android:layout_marginTop="12dp"
 							android:text="إعداد الخادم"
-							app:backgroundTint="@color/sawn_surface_2"
+							app:backgroundTint="?attr/sawnSurface2"
 							app:cornerRadius="16dp" />
+					</LinearLayout>
+
+					<!-- المظهر -->
+					<LinearLayout
+						android:layout_width="match_parent"
+						android:layout_height="wrap_content"
+						android:layout_marginTop="12dp"
+						android:background="@drawable/bg_card_panel"
+						android:orientation="vertical"
+						android:padding="18dp">
+						<TextView
+							android:layout_width="match_parent"
+							android:layout_height="wrap_content"
+							android:gravity="right"
+							android:text="المظهر والألوان والخط"
+							android:textColor="?attr/sawnText"
+							android:textSize="17sp"
+							android:textStyle="bold" />
+						<TextView
+							android:layout_width="match_parent"
+							android:layout_height="wrap_content"
+							android:layout_marginTop="6dp"
+							android:gravity="right"
+							android:text="10 ثيمات و7 خطوط ومستويات حركة، تُطبَّق على التطبيق كله."
+							android:textColor="?attr/sawnMuted"
+							android:textSize="12sp" />
+						<com.google.android.material.button.MaterialButton
+							android:id="@+id/btnTheme"
+							android:layout_width="match_parent"
+							android:layout_height="wrap_content"
+							android:layout_marginTop="12dp"
+							android:text="تغيير المظهر"
+							app:cornerRadius="16dp"
+							app:icon="@drawable/ic_ui_palette" />
 					</LinearLayout>
 
 					<!-- تقارير الأخطاء -->
@@ -499,7 +533,7 @@
 							android:layout_height="wrap_content"
 							android:gravity="right"
 							android:text="تقارير الأخطاء"
-							android:textColor="@color/sawn_text"
+							android:textColor="?attr/sawnText"
 							android:textSize="17sp"
 							android:textStyle="bold" />
 						<TextView
@@ -508,7 +542,7 @@
 							android:layout_marginTop="6dp"
 							android:gravity="right"
 							android:text="أي خطأ في التطبيق يُحفظ له تقرير مفصّل (مكان الخطأ، الجهاز، السجل). افتحه وانسخه أو شاركه للمطوّر."
-							android:textColor="@color/sawn_text_muted"
+							android:textColor="?attr/sawnMuted"
 							android:textSize="12sp" />
 						<com.google.android.material.button.MaterialButton
 							android:id="@+id/btnErrorReports"
@@ -516,7 +550,7 @@
 							android:layout_height="wrap_content"
 							android:layout_marginTop="12dp"
 							android:text="عرض التقارير"
-							app:backgroundTint="@color/sawn_surface_2"
+							app:backgroundTint="?attr/sawnSurface2"
 							app:cornerRadius="16dp"
 							app:icon="@drawable/ic_sawn_warning" />
 					</LinearLayout>
@@ -529,7 +563,7 @@
 						android:gravity="right"
 						android:lineSpacingExtra="3dp"
 						android:text="تنبيه: تغطية الأشخاص (Mahjoob) لا تعمل بعد على المشغّل الأصلي، وتنزيل الفيديو يحفظ النسخة الأصلية بموسيقاها."
-						android:textColor="@color/sawn_text_muted"
+						android:textColor="?attr/sawnMuted"
 						android:textSize="12sp" />
 				</LinearLayout>
 			</ScrollView>
@@ -539,7 +573,7 @@
 			android:id="@+id/bottomNav"
 			android:layout_width="match_parent"
 			android:layout_height="wrap_content"
-			android:background="@color/sawn_bg_1"
+			android:background="?attr/sawnBg1"
 			app:itemActiveIndicatorStyle="@style/Widget.Sawn.ActiveIndicator"
 			app:itemIconTint="@color/sawn_nav_item"
 			app:itemTextColor="@color/sawn_nav_item"

@@ -1,0 +1,11 @@
+الخطوط المضمّنة في التطبيق (كلها مرخّصة بـ SIL Open Font License 1.1):
+
+- Tajawal — Boutros Fonts
+- Almarai — Boutros Fonts / Mohamed Gaber
+- IBM Plex Sans Arabic — IBM Corp.
+- Cairo — Mohamed Gaber, Accademia di Belle Arti di Urbino
+- El Messiri — Mohamed Gaber, Jovanny Lemonad
+- Amiri — Khaled Hosny
+
+مصدر الخطوط: https://github.com/google/fonts
+نص الترخيص: https://scripts.sil.org/OFL

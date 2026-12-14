@@ -9,10 +9,10 @@
 	android:layout_marginTop="6dp"
 	android:layout_marginRight="16dp"
 	android:layout_marginBottom="6dp"
-	app:cardBackgroundColor="@color/sawn_surface"
+	app:cardBackgroundColor="?attr/sawnSurface"
 	app:cardCornerRadius="20dp"
 	app:cardElevation="0dp"
-	app:strokeColor="@color/sawn_stroke"
+	app:strokeColor="?attr/sawnStroke"
 	app:strokeWidth="1dp">
 	<LinearLayout
 		android:layout_width="match_parent"
@@ -29,7 +29,7 @@
 			android:padding="9dp"
 			android:scaleType="fitCenter"
 			android:src="@drawable/ic_sawn_delete"
-			android:tint="@color/sawn_danger" />
+			android:tint="?attr/sawnDanger" />
 		<TextView
 			android:id="@+id/name"
 			android:layout_width="0dp"
@@ -40,7 +40,7 @@
 			android:maxLines="1"
 			android:paddingLeft="8dp"
 			android:paddingRight="12dp"
-			android:textColor="@color/sawn_text"
+			android:textColor="?attr/sawnText"
 			android:textSize="16sp"
 			android:textStyle="bold" />
 		<TextView
@@ -49,7 +49,7 @@
 			android:layout_height="46dp"
 			android:background="@drawable/bg_avatar"
 			android:gravity="center"
-			android:textColor="@color/sawn_bg_0"
+			android:textColor="?attr/sawnOnPrimary"
 			android:textSize="20sp"
 			android:textStyle="bold" />
 	</LinearLayout>

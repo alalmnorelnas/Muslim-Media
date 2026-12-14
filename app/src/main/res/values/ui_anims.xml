@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+	<style name="UiWindowAnim.Full" parent="@android:style/Animation.Activity">
+		<item name="android:activityOpenEnterAnimation">@anim/ui_open_enter</item>
+		<item name="android:activityOpenExitAnimation">@anim/ui_open_exit</item>
+		<item name="android:activityCloseEnterAnimation">@anim/ui_close_enter</item>
+		<item name="android:activityCloseExitAnimation">@anim/ui_close_exit</item>
+	</style>
+	<style name="UiWindowAnim.Light" parent="@android:style/Animation.Activity">
+		<item name="android:activityOpenEnterAnimation">@anim/ui_fade_in</item>
+		<item name="android:activityOpenExitAnimation">@anim/ui_fade_out</item>
+		<item name="android:activityCloseEnterAnimation">@anim/ui_fade_in</item>
+		<item name="android:activityCloseExitAnimation">@anim/ui_fade_out</item>
+	</style>
+	<style name="UiWindowAnim.None" parent="@android:style/Animation.Activity">
+		<item name="android:activityOpenEnterAnimation">@null</item>
+		<item name="android:activityOpenExitAnimation">@null</item>
+		<item name="android:activityCloseEnterAnimation">@null</item>
+		<item name="android:activityCloseExitAnimation">@null</item>
+	</style>
+</resources>

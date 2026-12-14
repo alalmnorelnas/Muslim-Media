@@ -15,6 +15,8 @@ import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.MuslimMedia.ans.R;
+import com.MuslimMedia.ans.ui.AppTheme;
+import com.MuslimMedia.ans.ui.ThemeManager;
 import com.bumptech.glide.Glide;
 import com.google.android.material.card.MaterialCardView;
 import com.google.android.material.progressindicator.LinearProgressIndicator;
@@ -138,14 +140,16 @@ final class SawnAdapters {
 
             boolean playing = item.getUrl() != null && item.getUrl().equals(playingUrl);
             h.playingBadge.setVisibility(playing ? View.VISIBLE : View.GONE);
-            h.card.setStrokeColor(playing ? Color.parseColor("#1FD18B") : Color.parseColor("#24463D"));
+            AppTheme theme = ThemeManager.get(h.itemView.getContext()).theme();
+            h.card.setStrokeColor(playing ? theme.primary : theme.stroke);
             float density = h.itemView.getResources().getDisplayMetrics().density;
             h.card.setStrokeWidth(Math.round(density * (playing ? 2.5f : 1f)));
 
             boolean subscribed = listener.isSubscribed(item);
             h.btnSubscribe.setImageResource(subscribed
                     ? R.drawable.ic_sawn_check_circle : R.drawable.ic_sawn_add_circle);
-            h.btnSubscribe.setColorFilter(Color.parseColor(subscribed ? "#1FD18B" : "#93AFA5"));
+            h.btnSubscribe.setColorFilter(subscribed ? theme.primary : theme.muted);
+            h.btnDownload.setColorFilter(theme.muted);
 
             h.itemView.setOnClickListener(v -> listener.onOpen(item));
             h.btnSubscribe.setOnClickListener(v -> listener.onToggleSubscribe(item));

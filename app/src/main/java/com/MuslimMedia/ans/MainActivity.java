@@ -1,127 +1,115 @@
 package com.MuslimMedia.ans;
 
-import android.animation.*;
-import android.app.*;
-import android.app.Activity;
-import android.content.*;
 import android.content.Intent;
 import android.content.SharedPreferences;
-import android.content.res.*;
-import android.graphics.*;
-import android.graphics.Typeface;
-import android.graphics.drawable.*;
-import android.media.*;
-import android.net.*;
-import android.net.Uri;
-import android.os.*;
-import android.text.*;
-import android.text.style.*;
-import android.util.*;
-import android.view.*;
-import android.view.View.*;
-import android.view.animation.*;
-import android.webkit.*;
-import android.widget.*;
-import android.widget.LinearLayout;
-import android.widget.ProgressBar;
-import android.widget.TextView;
-import androidx.annotation.*;
-import androidx.appcompat.app.AppCompatActivity;
-import androidx.fragment.app.DialogFragment;
-import androidx.fragment.app.Fragment;
-import androidx.fragment.app.FragmentManager;
-import java.io.*;
-import java.text.*;
-import java.util.*;
-import java.util.Timer;
-import java.util.TimerTask;
-import java.util.regex.*;
-import org.json.*;
+import android.os.Bundle;
 
+import androidx.activity.OnBackPressedCallback;
+import androidx.appcompat.app.AppCompatActivity;
+
+import com.MuslimMedia.ans.ui.Themed;
+import com.MuslimMedia.ans.ui.ThemeManager;
+import com.MuslimMedia.ans.ui.WelcomeFlow;
+
+/**
+ * نقطة الدخول: شاشة بداية متحركة بهوية التطبيق، وعند أول تشغيل صفحات ترحيب تنتهي باختيار المظهر.
+ * (الواجهة كلها مبنية في {@link WelcomeFlow} لتتبع الثيم المختار.)
+ */
 @androidx.media3.common.util.UnstableApi
-public class MainActivity extends AppCompatActivity {
-	private Button startButton;
+public class MainActivity extends AppCompatActivity implements Themed, ThemeManager.Listener {
 	private SharedPreferences preferences;
-	
+	private WelcomeFlow flow;
+	private boolean firstRun;
+	private int builtVersion = -1;
+
 	@Override
-	protected void onCreate(Bundle _savedInstanceState) {
-		super.onCreate(_savedInstanceState);
-		setContentView(R.layout.main);
-		AmiriFont.applyToActivity(this);
-		preferences = getSharedPreferences("svamode", Activity.MODE_PRIVATE);
+	protected void onCreate(Bundle savedInstanceState) {
+		super.onCreate(savedInstanceState);
+		preferences = getSharedPreferences("svamode", MODE_PRIVATE);
 		if (!preferences.contains("mode")) {
 			preferences.edit().putString("mode", "night").apply();
 		}
-		if (preferences.getBoolean("welcome_complete", false)) {
-			openBrowser();
-			return;
-		}
-		startButton = findViewById(R.id.start_button);
-		View content = findViewById(R.id.welcome_content);
-		content.setAlpha(0f);
-		content.animate().alpha(1f).setDuration(450L).start();
-		startButton.setOnClickListener(view -> {
-			preferences.edit().putBoolean("welcome_complete", true).apply();
-			startButton.setEnabled(false);
-			openBrowser();
+		firstRun = !preferences.getBoolean("welcome_complete", false);
+		ThemeManager.get(this).addListener(this);
+
+		int startPage = savedInstanceState == null ? 0 : savedInstanceState.getInt("page", 0);
+		buildFlow(startPage, savedInstanceState != null);
+
+		getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
+			@Override
+			public void handleOnBackPressed() {
+				if (flow == null || !flow.onBack()) {
+					finish();
+				}
+			}
 		});
 	}
 
+	private void buildFlow(int page, boolean skipSplash) {
+		if (flow != null) {
+			flow.release();
+		}
+		flow = new WelcomeFlow(this, firstRun, page, skipSplash, this::openBrowser);
+		setContentView(flow.root());
+		builtVersion = ThemeManager.get(this).version();
+		flow.onStart();
+	}
+
 	private void openBrowser() {
+		if (firstRun) {
+			preferences.edit().putBoolean("welcome_complete", true).apply();
+		}
 		startActivity(new Intent(this, SocialMediaActivity.class));
 		finish();
 	}
-	
-	
-	@Deprecated
-	public void showMessage(String _s) {
-		AmiriFont.makeText(getApplicationContext(), _s, Toast.LENGTH_SHORT).show();
-	}
-	
-	@Deprecated
-	public int getLocationX(View _v) {
-		int _location[] = new int[2];
-		_v.getLocationInWindow(_location);
-		return _location[0];
-	}
-	
-	@Deprecated
-	public int getLocationY(View _v) {
-		int _location[] = new int[2];
-		_v.getLocationInWindow(_location);
-		return _location[1];
-	}
-	
-	@Deprecated
-	public int getRandom(int _min, int _max) {
-		Random random = new Random();
-		return random.nextInt(_max - _min + 1) + _min;
-	}
-	
-	@Deprecated
-	public ArrayList<Double> getCheckedItemPositionsToArray(ListView _list) {
-		ArrayList<Double> _result = new ArrayList<Double>();
-		SparseBooleanArray _arr = _list.getCheckedItemPositions();
-		for (int _iIdx = 0; _iIdx < _arr.size(); _iIdx++) {
-			if (_arr.valueAt(_iIdx)) {
-				_result.add((double)_arr.keyAt(_iIdx));
-			}
+
+	@Override
+	protected void onStart() {
+		super.onStart();
+		if (flow != null) {
+			flow.onStart();
 		}
-		return _result;
 	}
-	
-	@Deprecated
-	public float getDip(int _input) {
-		return TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, _input, getResources().getDisplayMetrics());
+
+	@Override
+	protected void onStop() {
+		if (flow != null) {
+			flow.onStop();
+		}
+		super.onStop();
 	}
-	
-	@Deprecated
-	public int getDisplayWidthPixels() {
-		return getResources().getDisplayMetrics().widthPixels;
+
+	@Override
+	protected void onSaveInstanceState(Bundle outState) {
+		super.onSaveInstanceState(outState);
+		if (flow != null) {
+			outState.putInt("page", flow.page());
+		}
 	}
-	
-	@Deprecated
-	public int getDisplayHeightPixels() {
-		return getResources().getDisplayMetrics().heightPixels;
+
+	@Override
+	protected void onDestroy() {
+		ThemeManager.get(this).removeListener(this);
+		if (flow != null) {
+			flow.release();
+		}
+		super.onDestroy();
+	}
+
+	@Override
+	public boolean handleThemeChange() {
+		if (builtVersion != ThemeManager.get(this).version()) {
+			buildFlow(flow == null ? 0 : flow.page(), true);
+		}
+		return true;
+	}
+
+	@Override
+	public void onThemeChanged() {
+		if (isFinishing() || isDestroyed() || flow == null) {
+			return;
+		}
+		final int page = flow.page();
+		ThemeManager.crossfade(this, () -> buildFlow(page, true));
 	}
 }

@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+	<attr name="sawnBg0" format="color" />
+	<attr name="sawnBg1" format="color" />
+	<attr name="sawnBg2" format="color" />
+	<attr name="sawnSurface" format="color" />
+	<attr name="sawnSurface2" format="color" />
+	<attr name="sawnStroke" format="color" />
+	<attr name="sawnPrimary" format="color" />
+	<attr name="sawnOnPrimary" format="color" />
+	<attr name="sawnAccent" format="color" />
+	<attr name="sawnText" format="color" />
+	<attr name="sawnMuted" format="color" />
+	<attr name="sawnDanger" format="color" />
+	<attr name="sawnCodeBg" format="color" />
+	<attr name="sawnErrorSurface" format="color" />
+	<attr name="sawnKey" format="color" />
+	<attr name="sawnLogMuted" format="color" />
+	<attr name="sawnIndicator" format="color" />
+	<attr name="sawnScrim" format="color" />
+</resources>

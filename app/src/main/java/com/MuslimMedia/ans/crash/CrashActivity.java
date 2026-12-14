@@ -23,6 +23,9 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.content.FileProvider;
 
 import com.MuslimMedia.ans.R;
+import com.MuslimMedia.ans.ui.AppTheme;
+import com.MuslimMedia.ans.ui.ThemeManager;
+import com.MuslimMedia.ans.ui.Themed;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
@@ -37,7 +40,7 @@ import java.util.regex.Pattern;
  * تعرض: ملخصًا ملونًا، مكان الخطأ، تشخيصًا مقترحًا، والتقرير الكامل بألوان،
  * مع نسخ/مشاركة كنص/إرسال كملف/تقارير سابقة/إعادة تشغيل.
  */
-public final class CrashActivity extends AppCompatActivity {
+public final class CrashActivity extends AppCompatActivity implements Themed {
     private static final int SHARE_TEXT_LIMIT = 150_000;
     private static final Pattern LOG_LINE =
             Pattern.compile("^\\d\\d-\\d\\d \\d\\d:\\d\\d:\\d\\d\\.\\d+\\s+\\d+\\s+\\d+\\s+([VDIWEF])\\s.*");
@@ -68,6 +71,7 @@ public final class CrashActivity extends AppCompatActivity {
 
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
+        ThemeManager.applyTheme(this);
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_crash);
         afterCrash = getIntent().getBooleanExtra(CrashReporter.EXTRA_AFTER_CRASH, false);
@@ -195,12 +199,13 @@ public final class CrashActivity extends AppCompatActivity {
 
     /** تلوين التقرير: عناوين ذهبية، كودك أخضر، الاستثناءات حمراء، logcat حسب المستوى. */
     private CharSequence colorize(String text) {
-        final int gold = getColor(R.color.sawn_gold);
-        final int emerald = getColor(R.color.sawn_emerald);
-        final int red = getColor(R.color.sawn_danger);
-        final int muted = getColor(R.color.sawn_log_muted);
-        final int key = getColor(R.color.sawn_key);
-        final int normal = getColor(R.color.sawn_text);
+        final AppTheme theme = ThemeManager.get(this).theme();
+        final int gold = theme.accent;
+        final int emerald = theme.primary;
+        final int red = theme.danger;
+        final int muted = theme.logMuted;
+        final int key = theme.key;
+        final int normal = theme.text;
 
         SpannableStringBuilder out = new SpannableStringBuilder();
         String section = "";

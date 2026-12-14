@@ -557,10 +557,9 @@ public class SocialMediaActivity extends AppCompatActivity {
 		imageview1.setOnClickListener(new View.OnClickListener() {
 			@Override
 			public void onClick(View _view) {
-                startActivity(new Intent(
-                        SocialMediaActivity.this,
-                        com.MuslimMedia.ans.youtube.SawnYoutubeActivity.class));
-                overridePendingTransition(R.anim.sawn_enter, R.anim.sawn_fade_out);  
+				startActivity(new Intent(
+						SocialMediaActivity.this,
+						com.MuslimMedia.ans.youtube.SawnYoutubeActivity.class));
 			}
 		});
 		
@@ -1675,6 +1674,7 @@ public class SocialMediaActivity extends AppCompatActivity {
 		light_night_mode.setOnClickListener(new View.OnClickListener() {
 			@Override
 			public void onClick(View _view) {
+				com.MuslimMedia.ans.ui.ThemeManager.get(SocialMediaActivity.this).toggleDayNight();
 				if (nighMode == 0) {
 					linear1.setBackgroundColor(0xFFFFFFFF);
 					nighMode++;
@@ -1886,6 +1886,7 @@ public class SocialMediaActivity extends AppCompatActivity {
 	}
 	
 	private void initializeLogic() {
+		com.MuslimMedia.ans.ui.Chrome.attach(this); // المظهر الموحّد: زر الألوان + كروت الأيقونات
 		_blo();
 		_savedata();
 		_hidw();
@@ -2266,6 +2267,7 @@ public class SocialMediaActivity extends AppCompatActivity {
 	
 	
 	public void _style() {
+		com.MuslimMedia.ans.ui.ThemeManager.restyleSoon(this);
 		//حواف وخلفية العناصر غامقة في الوضع الليلي
 		button2.setBackgroundResource(R.drawable.btn_ripple);
 		button3.setBackgroundResource(R.drawable.btn_ripple);
@@ -3406,6 +3408,7 @@ DO NOT FORGET TO ADD THE PERMISSION TO THE MANIFEST TO RUN THIS APP, YOU CAN USE
 	
 	
 	public void _style_day() {
+		com.MuslimMedia.ans.ui.ThemeManager.restyleSoon(this);
 		// خلفيات نهارية
 		button2.setBackgroundResource(R.drawable.btn_ripple_day);
 		button3.setBackgroundResource(R.drawable.btn_ripple_day);

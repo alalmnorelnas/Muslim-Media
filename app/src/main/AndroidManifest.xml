@@ -82,6 +82,11 @@
 			android:name="org.apache.http.legacy"
 			android:required="false" />
 		<activity
+			android:name=".ui.ThemePickerActivity"
+			android:configChanges="orientation|screenSize|keyboardHidden|smallestScreenSize|screenLayout"
+			android:exported="false"
+			android:theme="@style/Theme.Sawn" />
+		<activity
 			android:name=".crash.CrashActivity"
 			android:configChanges="orientation|screenSize|keyboardHidden|smallestScreenSize|screenLayout"
 			android:excludeFromRecents="true"
