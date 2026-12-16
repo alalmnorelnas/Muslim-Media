@@ -13,8 +13,10 @@ import android.graphics.Canvas;
 import android.graphics.drawable.ColorDrawable;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.SystemClock;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.ViewTreeObserver;
 import android.view.Window;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
@@ -43,6 +45,7 @@ public final class ThemeManager {
     private final SharedPreferences prefs;
     private final CopyOnWriteArrayList<Listener> listeners = new CopyOnWriteArrayList<>();
     private final Map<Activity, Integer> seenVersion = new WeakHashMap<>();
+    private final Map<Activity, ViewTreeObserver.OnPreDrawListener> watchers = new WeakHashMap<>();
     private AppTheme theme;
     private Fonts.Option font;
     private int motion;
@@ -212,7 +215,7 @@ public final class ThemeManager {
         try {
             applyWindow(activity);
             boolean themed = activity instanceof Themed;
-            Restyler.apply(activity, theme, font, themed);
+            Restyler.apply(activity, themed);
             if (!themed) {
                 Chrome.refresh(activity);
             }
@@ -279,7 +282,7 @@ public final class ThemeManager {
     // ------------------------------------------------------------------ الحوارات والتوست
     public void styleDialog(Dialog dialog) {
         try {
-            Restyler.applyToDialog(dialog, theme, font);
+            Restyler.applyToDialog(dialog);
         } catch (RuntimeException ignored) {
             // تجميلي
         }
@@ -312,8 +315,13 @@ public final class ThemeManager {
     /** يطبّق الخط الحالي فقط على أي شجرة Views. */
     public void applyFonts(View root) {
         if (root != null) {
-            Restyler.applyFonts(root, app, font);
+            Restyler.applyFonts(root, app);
         }
+    }
+
+    /** يلوّن شجرة Views فورًا بالثيم الحالي (للعناصر التي يبنيها الكود القديم متأخرًا). */
+    public static void styleView(View view) {
+        Restyler.styleSubtree(view);
     }
 
     public static void openPicker(Context context) {
@@ -322,6 +330,45 @@ public final class ThemeManager {
             intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         }
         context.startActivity(intent);
+    }
+
+    /**
+     * مراقب رسم خفيف للشاشات القديمة: قبل كل إطار (بحدّ أدنى 70ms بين مرّتين) يتأكد أن ما غيّره
+     * الكود القديم من ألوان ما زال متوافقًا مع الثيم، فيُصحَّح قبل أن يراه المستخدم.
+     */
+    private void installWatcher(final Activity activity) {
+        if (watchers.containsKey(activity)) {
+            return;
+        }
+        ViewTreeObserver.OnPreDrawListener listener = new ViewTreeObserver.OnPreDrawListener() {
+            private long last;
+
+            @Override
+            public boolean onPreDraw() {
+                long now = SystemClock.uptimeMillis();
+                if (now - last >= 70L) {
+                    last = now;
+                    try {
+                        Restyler.apply(activity, false);
+                    } catch (RuntimeException ignored) {
+                        // تجميلي
+                    }
+                }
+                return true;
+            }
+        };
+        activity.getWindow().getDecorView().getViewTreeObserver().addOnPreDrawListener(listener);
+        watchers.put(activity, listener);
+    }
+
+    private void removeWatcher(Activity activity) {
+        ViewTreeObserver.OnPreDrawListener listener = watchers.remove(activity);
+        if (listener != null) {
+            ViewTreeObserver observer = activity.getWindow().getDecorView().getViewTreeObserver();
+            if (observer.isAlive()) {
+                observer.removeOnPreDrawListener(listener);
+            }
+        }
     }
 
     // ------------------------------------------------------------------ دورة حياة الشاشات
@@ -340,6 +387,9 @@ public final class ThemeManager {
             syncAuto(activity);
             seenVersion.put(activity, version);
             restyle(activity);
+            if (!(activity instanceof Themed)) {
+                installWatcher(activity);
+            }
         }
 
         @Override
@@ -358,6 +408,7 @@ public final class ThemeManager {
 
         @Override
         public void onActivityStopped(Activity activity) {
+            removeWatcher(activity);
         }
 
         @Override
@@ -366,6 +417,7 @@ public final class ThemeManager {
 
         @Override
         public void onActivityDestroyed(Activity activity) {
+            removeWatcher(activity);
             seenVersion.remove(activity);
         }
     }

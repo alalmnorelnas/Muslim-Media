@@ -639,7 +639,19 @@ public final class SawnYoutubeActivity extends AppCompatActivity implements Them
     }
 
     // ------------------------------------------------------------------ التبويبات السفلية
+    /** ألوان الشريط السفلي من الثيم (برمجيًا لتفادي أخطاء attrs داخل مكوّن Material). */
+    private void styleBottomNav() {
+        com.MuslimMedia.ans.ui.AppTheme t = ThemeManager.get(this).theme();
+        android.content.res.ColorStateList states = new android.content.res.ColorStateList(
+                new int[][] {{android.R.attr.state_checked}, {}}, new int[] {t.primary, t.muted});
+        bottomNav.setBackgroundColor(t.bg1);
+        bottomNav.setItemIconTintList(states);
+        bottomNav.setItemTextColor(states);
+        bottomNav.setItemActiveIndicatorColor(android.content.res.ColorStateList.valueOf(t.indicator));
+    }
+
     private void setupBottomNav() {
+        styleBottomNav();
         bottomNav.setSelectedItemId(R.id.nav_explore);
         bottomNav.setOnItemSelectedListener(item -> {
             int id = item.getItemId();

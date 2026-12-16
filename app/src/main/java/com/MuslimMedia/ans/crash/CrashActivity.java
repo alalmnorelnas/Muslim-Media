@@ -189,7 +189,25 @@ public final class CrashActivity extends AppCompatActivity implements Themed {
             tvHint.setText("");
             tvMeta.setText("");
         }
-        tvReport.setText(colorize(currentText));
+        tvReport.setText(colorize(previewOf(currentText)));
+    }
+
+    /**
+     * العرض على الشاشة مقتطع (الملخص والـ stack يأتيان أولًا)، لأن TextView ضخمًا جدًا
+     * يتجاوز حدّ الرسم في الـ GPU فيظهر فارغًا. النسخ والمشاركة والملف تتضمن التقرير كاملًا.
+     */
+    private static String previewOf(String text) {
+        final int maxLines = 260;
+        int index = 0;
+        for (int line = 0; line < maxLines; line++) {
+            index = text.indexOf('\n', index);
+            if (index < 0) {
+                return text;
+            }
+            index++;
+        }
+        return text.substring(0, index)
+                + "\n## … اقتُطع العرض هنا\nالتقرير الكامل (مع logcat) في «نسخ التقرير» و«إرسال كملف».\n";
     }
 
     private static String firstLine(String text) {

@@ -8,4 +8,7 @@
 	<item name="ui_skip" type="id" />
 	<item name="ui_chrome_done" type="id" />
 	<item name="ui_restyle_pending" type="id" />
+	<item name="ui_ver" type="id" />
+	<item name="ui_icon" type="id" />
+	<item name="ui_listener" type="id" />
 </resources>

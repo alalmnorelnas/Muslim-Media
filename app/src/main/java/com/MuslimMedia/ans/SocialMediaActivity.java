@@ -4019,6 +4019,7 @@ DO NOT FORGET TO ADD THE PERMISSION TO THE MANIFEST TO RUN THIS APP, YOU CAN USE
 			linear1.setBackground(new GradientDrawable(GradientDrawable.Orientation.BR_TL, new int[] {0xFF000000,0xFF673AB7}));
 			textview1.setBackground(new GradientDrawable(GradientDrawable.Orientation.BR_TL, new int[] {0xFF2196F3,0xFF000000}));
 			linear1.setBackground(new GradientDrawable() { public GradientDrawable getIns(int a, int b) { this.setCornerRadius(a); this.setColor(b); return this; } }.getIns((int)5, 0xFF009688));
+			com.MuslimMedia.ans.ui.ThemeManager.styleView(_view);
 			
 			return _view;
 		}

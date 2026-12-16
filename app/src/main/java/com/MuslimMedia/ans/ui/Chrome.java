@@ -43,6 +43,7 @@ public final class Chrome {
         for (int index = 0; index < TILES.length; index++) {
             View tile = activity.findViewById(TILES[index]);
             if (tile != null) {
+                tile.setTag(R.id.ui_skip, Boolean.TRUE); // الكروت لها تنسيقها الخاص
                 Motion.pressable(tile);
                 Motion.enter(tile, index + 1);
             }
@@ -73,7 +74,8 @@ public final class Chrome {
             int pad = Ui.dp(activity, 6);
             tile.setPadding(pad, pad, pad, pad);
             tile.setBackground(Ui.ripple(Ui.withAlpha(t.primary, 0.28f),
-                    Ui.rect(t.surface, radius, t.stroke, Math.max(1, Ui.dp(activity, 1))), radius));
+                    Ui.rect(Ui.mix(t.surface, t.primary, 0.10f), radius, Ui.mix(t.stroke, t.primary, 0.35f),
+                            Math.max(1, Ui.dp(activity, 1))), radius));
             tile.setClipToOutline(true);
             tile.setOutlineProvider(Ui.roundOutline(radius));
             Ui.elevate(tile, Ui.dpf(activity, 5), t.primary);
