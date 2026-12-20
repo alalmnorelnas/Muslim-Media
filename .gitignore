@@ -86,3 +86,8 @@ lint/reports/
 
 # macOS
 .DS_Store
+
+# مفاتيح التوقيع الخام: لا تُرفع أبدًا (المشفّر signing/*.enc هو المسموح)
+*.jks
+*.keystore
+*.p12
