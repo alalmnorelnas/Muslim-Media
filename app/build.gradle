@@ -22,12 +22,37 @@ android {
 		// silently break file read/write on Android 10+. Revisit this once
 		// storage access is migrated to scoped storage / MediaStore.
 		targetSdkVersion 28
-		versionCode 4
+		// رقم الإصدار يزيد تلقائيًا مع كل بناء على GitHub (ليقبل أندرويد التحديث دائمًا)
+		def runNumber = System.getenv("GITHUB_RUN_NUMBER")
+		versionCode(runNumber ? (runNumber.toInteger() + 100) : 4)
 		versionName "4.0"
 	}
 
-	buildTypes {
+	// مفتاح توقيع ثابت: يُحقن من GitHub Actions عبر متغيرات بيئة (راجع خطوات التوقيع).
+	// بدونه (مثلًا بناء محلي) يرجع Gradle لمفتاح الـ debug المعتاد، فلا ينكسر شيء.
+	signingConfigs {
 		release {
+			def storePath = System.getenv("SIGNING_STORE_FILE")
+			if (storePath) {
+				storeFile file(storePath)
+				storeType "PKCS12"
+				storePassword System.getenv("SIGNING_PASSWORD")
+				keyAlias System.getenv("SIGNING_ALIAS") ?: "muslimmedia"
+				keyPassword System.getenv("SIGNING_PASSWORD")
+			}
+		}
+	}
+
+	buildTypes {
+		debug {
+			if (System.getenv("SIGNING_STORE_FILE")) {
+				signingConfig signingConfigs.release
+			}
+		}
+		release {
+			if (System.getenv("SIGNING_STORE_FILE")) {
+				signingConfig signingConfigs.release
+			}
 			minifyEnabled false
 			proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
 		}
