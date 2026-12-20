@@ -86,7 +86,11 @@ final class MusiclessAudioProcessor extends BaseAudioProcessor {
     @Override
     public void queueInput(ByteBuffer buffer) {
         if (!enabled) {
-            replaceOutputBuffer(buffer.remaining()).put(buffer).flip();
+            // تمرير مباشر. مخزن فاضٍ = لا شيء نفعله: replaceOutputBuffer(0) يرجّع نفس EMPTY_BUFFER
+            // المشترك فيصير put(buffer) من المخزن إلى نفسه (IllegalArgumentException).
+            if (buffer.hasRemaining()) {
+                replaceOutputBuffer(buffer.remaining()).put(buffer).flip();
+            }
             return;
         }
         checkFailure();

@@ -72,6 +72,8 @@ final class Restyler {
         final float radius;
         final boolean filled;
         final int version;
+        /** لون ColorDrawable الذي طبّقناه (لاكتشاف تعديله في مكانه بـ setBackgroundColor). */
+        final int appliedColor;
 
         BgState(Drawable drawable, int role, float radius, boolean filled, int version) {
             this.drawable = drawable;
@@ -79,6 +81,7 @@ final class Restyler {
             this.radius = radius;
             this.filled = filled;
             this.version = version;
+            this.appliedColor = drawable instanceof ColorDrawable ? ((ColorDrawable) drawable).getColor() : 0;
         }
     }
 
@@ -299,7 +302,12 @@ final class Restyler {
         int role;
         float radius;
         boolean ripple = false;
-        if (tag instanceof BgState && ((BgState) tag).drawable == bg) {
+        // View.setBackgroundColor() يغيّر لون الـ ColorDrawable الحالي "في مكانه" دون استبداله،
+        // فنفس الكائن لا يعني أنه ما زال لوننا: نقارن اللون أيضًا.
+        boolean ours = tag instanceof BgState && ((BgState) tag).drawable == bg
+                && !(bg instanceof ColorDrawable
+                        && ((ColorDrawable) bg).getColor() != ((BgState) tag).appliedColor);
+        if (ours) {
             BgState state = (BgState) tag;
             if (state.version == ctx.version) {
                 return state.role == ROLE_PRIMARY ? CTX_PRIMARY : CTX_BG;
@@ -320,7 +328,9 @@ final class Restyler {
         AppTheme t = ctx.theme;
         Drawable content;
         if (role == ROLE_BG) {
-            content = new ColorDrawable(t.bg0);
+            // تدرّج الثيم (وليس لونًا مفردًا): أوضح ظهورًا، ولا يتأثر بتعديل اللون في مكانه
+            content = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
+                    new int[] {t.bg0, t.bg1, t.bg2});
         } else if (role == ROLE_PRIMARY) {
             content = Ui.rect(t.primary, radius);
         } else {
