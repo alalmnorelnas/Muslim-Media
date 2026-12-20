@@ -1,0 +1,70 @@
+name: Generate signing key (run once)
+
+# يُشغَّل يدويًا مرة واحدة فقط: ينشئ مفتاح التوقيع ويحفظه في المستودع مشفّرًا (AES-256).
+# شرطه: سرّ المستودع SIGNING_PASSPHRASE (كلمة مرور طويلة وعشوائية يضعها المالك).
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  generate:
+    name: Create encrypted signing key
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Check prerequisites
+        env:
+          SIGNING_PASSPHRASE: ${{ secrets.SIGNING_PASSPHRASE }}
+        run: |
+          if [ -z "$SIGNING_PASSPHRASE" ]; then
+            echo "::error::Add the repository secret SIGNING_PASSPHRASE first (Settings > Secrets and variables > Actions)."
+            exit 1
+          fi
+          if [ "${#SIGNING_PASSPHRASE}" -lt 16 ]; then
+            echo "::error::SIGNING_PASSPHRASE is too short. Use at least 16 random characters."
+            exit 1
+          fi
+          if [ -f signing/muslimmedia.p12.enc ]; then
+            echo "::error::A signing key already exists. It will NOT be replaced (replacing it would force everyone to reinstall)."
+            exit 1
+          fi
+
+      - name: Generate keystore
+        env:
+          SIGNING_PASSPHRASE: ${{ secrets.SIGNING_PASSPHRASE }}
+        run: |
+          keytool -genkeypair -storetype PKCS12 \
+            -keystore "$RUNNER_TEMP/muslimmedia.p12" \
+            -alias muslimmedia -keyalg RSA -keysize 4096 -validity 36500 \
+            -storepass:env SIGNING_PASSPHRASE -keypass:env SIGNING_PASSPHRASE \
+            -dname "CN=Muslim Media"
+
+      - name: Encrypt and commit
+        env:
+          SIGNING_PASSPHRASE: ${{ secrets.SIGNING_PASSPHRASE }}
+        run: |
+          mkdir -p signing
+          openssl enc -aes-256-cbc -pbkdf2 -iter 600000 -salt -pass env:SIGNING_PASSPHRASE \
+            -in "$RUNNER_TEMP/muslimmedia.p12" -out signing/muslimmedia.p12.enc
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add signing/muslimmedia.p12.enc
+          git commit -m "Add encrypted app signing key"
+          git push
+
+      - name: Show certificate fingerprint (public information)
+        env:
+          SIGNING_PASSPHRASE: ${{ secrets.SIGNING_PASSPHRASE }}
+        run: |
+          keytool -list -v -keystore "$RUNNER_TEMP/muslimmedia.p12" \
+            -storepass:env SIGNING_PASSPHRASE | grep -E "SHA256|Valid from"
