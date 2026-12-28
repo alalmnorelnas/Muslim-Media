@@ -12,6 +12,9 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
+    env:
+      TELEGRAM_GUARD_ENDPOINT: ${{ vars.TELEGRAM_GUARD_ENDPOINT }}
+      FIREBASE_WEB_API_KEY: ${{ vars.FIREBASE_WEB_API_KEY }}
 
     steps:
       - name: Checkout

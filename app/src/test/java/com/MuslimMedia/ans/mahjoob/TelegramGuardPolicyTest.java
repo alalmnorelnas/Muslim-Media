@@ -1,0 +1,39 @@
+package com.MuslimMedia.ans.mahjoob;
+
+import org.junit.Test;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
+
+public class TelegramGuardPolicyTest {
+	@Test
+	public void recognizesTelegramDomainsButNotLookalikes() {
+		assertTrue(TelegramGuardPolicy.isTelegramUrl("https://web.telegram.org/a/"));
+		assertTrue(TelegramGuardPolicy.isTelegramUrl("https://t.me/channelname"));
+		assertFalse(TelegramGuardPolicy.isTelegramUrl("https://telegram.org.attacker.invalid/"));
+		assertFalse(TelegramGuardPolicy.isTelegramUrl("javascript:alert(1)"));
+	}
+
+	@Test
+	public void mapsPublicInviteLinksToTelegramWebAndRejectsUnsupportedRoutes() {
+		assertEquals("https://web.telegram.org/a/#@channelname",
+				TelegramGuardPolicy.getTelegramWebUrl("https://t.me/channelname"));
+		assertEquals("https://web.telegram.org/a/#@channelname",
+				TelegramGuardPolicy.getTelegramWebUrl("https://t.me/s/channelname/123"));
+		assertEquals("https://web.telegram.org/k/#@channelname",
+				TelegramGuardPolicy.getTelegramWebUrl("https://web.telegram.org/k/#@channelname"));
+		assertEquals("https://web.telegram.org/a/",
+				TelegramGuardPolicy.getTelegramWebUrl("https://t.me/+privateInvite"));
+		assertEquals("https://web.telegram.org/a/",
+				TelegramGuardPolicy.getTelegramWebUrl("https://example.com/channelname"));
+	}
+
+	@Test
+	public void onlyOpensPublicUsernameLinks() {
+		assertTrue(TelegramGuardPolicy.isPublicTelegramChannelLink("https://t.me/channelname"));
+		assertTrue(TelegramGuardPolicy.isPublicTelegramChannelLink("https://web.telegram.org/a/#@channelname"));
+		assertFalse(TelegramGuardPolicy.isPublicTelegramChannelLink("https://t.me/+privateInvite"));
+		assertFalse(TelegramGuardPolicy.isPublicTelegramChannelLink("https://example.com/channelname"));
+	}
+}
