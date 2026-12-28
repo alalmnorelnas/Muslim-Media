@@ -215,42 +215,27 @@ git push -u origin main
 الخدمة الخلفية هنا تستخدم Cloudflare Workers وD1 بدل Cloud Functions وFirestore، كي يعمل التطبيق دون ترقية Firebase إلى Blaze. Firebase يبقى على خطة Spark للمصادقة المجهولة فقط. الخطة المجانية لـCloudflare وGemini لها حصص وحدود قابلة للتغيير وليست استخدامًا غير محدود؛ عند تجاوز الحصة أو تعطل أي خدمة، يظل المحتوى محجوبًا. لا تُرسل مفاتيح Gemini داخل التطبيق.
 
 1. في Firebase، احتفظ بمشروع Spark، وسجّل تطبيق Android باسم الحزمة `com.MuslimMedia.ans`، وفعّل Anonymous Authentication، وانسخ Web API Key. لا يلزم إنشاء Firestore ولا نشر قواعد Firebase لهذا التصميم؛ إذا سبق أن أنشأت Firestore فيمكن تركه دون استخدام.
-2. أنشئ حساب Cloudflare واختر الخطة المجانية. ثبّت Node.js LTS ثم Wrangler (لا يضيف هذا اعتمادًا إلى التطبيق):
+2. في Cloudflare أنشئ D1 باسم `muslim-media-telegram` ونفّذ مرة واحدة SQL الموجود في `cloudflare-worker/schema.sql` من Console. احتفظ بـDatabase ID.
+3. من [Google AI Studio](https://aistudio.google.com/) أنشئ مفتاح Gemini واختر رابط `generateContent` المتوافق، مثل `https://generativelanguage.googleapis.com/v1beta/models/<model>:generateContent`. أدخل Project ID من إعدادات Firebase، وليس اسم العرض للمشروع.
+4. للنشر من الهاتف دون تثبيت أدوات، افتح إعدادات مستودع GitHub ← **Secrets and variables → Actions**. أضف المتغير `CF_D1_DATABASE_ID` بقيمة Database ID، وأضف الأسرار التالية:
 
-   ```sh
-   npm install --global wrangler
-   wrangler login
-   wrangler d1 create muslim-media-telegram
-   ```
+   - `CLOUDFLARE_API_TOKEN`: أنشئ API Token مخصصًا لحسابك بصلاحية **Workers Scripts: Edit** و**D1: Edit** و**Account Settings: Read**.
+   - `CLOUDFLARE_ACCOUNT_ID`: معرّف الحساب من Cloudflare.
+   - `FIREBASE_PROJECT_ID`: Project ID.
+   - `GEMINI_API_URL`: رابط `generateContent` كامل.
+   - `GEMINI_API_KEY`: مفتاح Google AI Studio.
+   - `RATE_LIMIT_HMAC_KEY`: قيمة عشوائية طويلة تُنشئها بمدير كلمات مرور موثوق، ولا تستخدم مفتاح Gemini لها.
 
-   شغّل إنشاء قاعدة البيانات من مجلد المشروع حيث لا يوجد ملف إعداد Wrangler. انسخ `database_id` الذي يظهر في النتيجة إلى `database_id` في `cloudflare-worker/wrangler.jsonc` بدل النص `REPLACE_WITH_D1_DATABASE_ID`. ثم ادخل مجلد Worker وأنشئ الجداول:
-
-   ```sh
-   cd cloudflare-worker
-   wrangler d1 execute muslim-media-telegram --remote --file=./schema.sql
-   ```
-
-3. من [Google AI Studio](https://aistudio.google.com/) أنشئ مفتاح Gemini واختر عنوان HTTPS كاملًا لنقطة `generateContent` المتوافقة. احفظ القيم في أسرار Worker (ليس في APK أو مستودع Git):
-
-   ```sh
-   wrangler deploy
-   wrangler secret put FIREBASE_PROJECT_ID
-   wrangler secret put GEMINI_API_URL
-   wrangler secret put GEMINI_API_KEY
-   openssl rand -hex 32
-   wrangler secret put RATE_LIMIT_HMAC_KEY
-   ```
-
-   انشر Worker مرة أولى قبل إضافة الأسرار. أدخل Project ID من إعدادات Firebase، وليس اسم العرض للمشروع. رابط `GEMINI_API_URL` ينبغي أن يكون مثل `https://generativelanguage.googleapis.com/v1beta/models/<model>:generateContent`، مع استخدام نموذج متاح في الحصة المجانية لحسابك. أنشئ قيمة عشوائية بـ`openssl rand -hex 32`، انسخ ناتجها، ثم الصقه عندما يطلب Wrangler قيمة `RATE_LIMIT_HMAC_KEY`. بعد حفظ الأسرار تنشر أوامر `wrangler secret put` نسخًا محدّثة للدالة. مفتاح Firebase Web API مُعرّف عميل عام مطلوب لتسجيل الدخول المجهول؛ لا تخلطه بمفتاح Gemini.
-4. بعد النشر سيظهر عنوان Worker ينتهي عادةً بـ`.workers.dev`. أضف القيمتين التاليتين إلى `~/.gradle/gradle.properties` أو متغيرات بيئة البناء، ولا تضعهما في المستودع. لبناء GitHub Actions أضفهما كـ Actions Variables بالاسمين نفسيهما:
+   لا ترسل هذه الأسرار في المحادثة أو تضعها في Git. بعد حفظها، افتح GitHub **Actions → Deploy Telegram moderation Worker → Run workflow**، واختر فرع `main`. سيختبر المسار Worker ثم ينشره ويضيف الأسرار إليه. انسخ عنوان Worker الذي يظهر في سجل النشر.
+5. أضف قيم البناء إلى **Settings → Secrets and variables → Actions → Variables**:
 
    ```properties
    TELEGRAM_GUARD_ENDPOINT=https://<worker-name>.<account>.workers.dev
    FIREBASE_WEB_API_KEY=<firebase-web-api-key>
    ```
 
-   قيّد Firebase Web API Key من Google Cloud إلى واجهات Firebase اللازمة. **لا تضع `GEMINI_API_KEY` في APK أو Gradle أو GitHub؛ ضعه فقط كـCloudflare Worker Secret.**
-5. لمراجعة الطلبات، افتح Cloudflare Dashboard ← **Workers & Pages → D1 → muslim-media-telegram → Console**. اعرض المعلّق:
+   قيّد Firebase Web API Key من Google Cloud إلى واجهات Firebase اللازمة. لا تضف مفتاح Gemini إلى APK أو Gradle؛ GitHub يخزنه كسرّ وينقله إلى Worker عند النشر.
+6. افتح GitHub **Actions → Android CI → Run workflow** على `main` لتنفيذ اختبارات وبناء APK بالقيم المضبوطة. لمراجعة الطلبات، افتح Cloudflare Dashboard ← **Workers & Pages → D1 → muslim-media-telegram → Console**. اعرض المعلّق:
 
    ```sql
    SELECT channel_id, name, suspicion_score, reason, suggested_audience, avatar_url
@@ -265,7 +250,7 @@ git push -u origin main
    ```
 
    لا توجد واجهة إدارة داخل التطبيق؛ تحكم بمراجعة السجلات من حساب Cloudflare الموثوق فقط. التطبيق لا يملك واجهة كتابة إلى D1.
-6. ابنِ APK بـ`./gradlew assembleRelease` بعد إضافة قيم Gradle. تنشئ الخدمة حساب Firebase المجهول للمستخدم وتتحقق من توقيع Firebase ID token داخل Worker. عند ترك الإعدادات فارغة أو تعطل أي خدمة، تبقى عمليات البحث والقنوات محجوبة.
+تنشئ الخدمة حساب Firebase المجهول للمستخدم وتتحقق من توقيع Firebase ID token داخل Worker. عند ترك الإعدادات فارغة أو تعطل أي خدمة، تبقى عمليات البحث والقنوات محجوبة.
 
 ### حدود البوابة
 
