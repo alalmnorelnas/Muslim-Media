@@ -1,0 +1,8 @@
+{
+  "name": "muslim-media-telegram-moderation",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test"
+  }
+}

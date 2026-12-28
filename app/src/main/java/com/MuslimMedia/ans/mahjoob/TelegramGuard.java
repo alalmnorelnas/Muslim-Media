@@ -138,7 +138,8 @@ public final class TelegramGuard {
 		okhttp3.HttpUrl endpoint = okhttp3.HttpUrl.parse(BuildConfig.TELEGRAM_GUARD_ENDPOINT.trim());
 		return endpoint != null && endpoint.isHttps()
 				&& (endpoint.host().endsWith(".cloudfunctions.net")
-						|| endpoint.host().endsWith(".run.app"))
+						|| endpoint.host().endsWith(".run.app")
+						|| endpoint.host().endsWith(".workers.dev"))
 				&& !BuildConfig.FIREBASE_WEB_API_KEY.trim().isEmpty();
 	}
 
