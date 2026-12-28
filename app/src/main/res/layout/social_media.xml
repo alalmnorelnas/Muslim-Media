@@ -841,4 +841,36 @@
 		android:layout_margin="16dp"
 		android:layout_gravity="right|bottom"
 		app:srcCompat="@drawable/ic_expand_less_white" />
+	<LinearLayout
+		android:id="@+id/telegram_gate_overlay"
+		android:layout_width="match_parent"
+		android:layout_height="match_parent"
+		android:background="#F5000000"
+		android:gravity="center"
+		android:orientation="vertical"
+		android:padding="24dp"
+		android:visibility="gone"
+		android:elevation="24dp">
+		<TextView
+			android:layout_width="wrap_content"
+			android:layout_height="wrap_content"
+			android:gravity="center"
+			android:text="@string/telegram_gate_title"
+			android:textColor="#FFFFFF"
+			android:textSize="22sp" />
+		<ProgressBar
+			android:id="@+id/telegram_gate_progress"
+			android:layout_width="wrap_content"
+			android:layout_height="wrap_content"
+			android:layout_marginTop="20dp" />
+		<TextView
+			android:id="@+id/telegram_gate_message"
+			android:layout_width="match_parent"
+			android:layout_height="wrap_content"
+			android:layout_marginTop="20dp"
+			android:gravity="center"
+			android:text="@string/telegram_gate_waiting"
+			android:textColor="#FFFFFF"
+			android:textSize="16sp" />
+	</LinearLayout>
 </androidx.coordinatorlayout.widget.CoordinatorLayout>
