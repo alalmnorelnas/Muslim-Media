@@ -40,7 +40,7 @@ ONNX Runtime: MIT</string>
 	<string name="telegram_gate_unavailable">تعذر فحص Telegram؛ تم حجب المحتوى. تحقق من اتصال الخدمة وإعدادها.</string>
 	<string name="telegram_external_blocked">تم منع فتح Telegram خارج واجهة Telegram المحمية داخل التطبيق.</string>
 	<string name="telegram_ai_disclosure_title">فحص Telegram والخصوصية</string>
-	<string name="telegram_ai_disclosure">قبل المتابعة، ستُرسل عبارات البحث وأسماء القنوات/المجموعات وصورة القناة إن أمكن إلى خدمة الذكاء الاصطناعي التي تضبطها، كما تُستخدم خدمة Firebase للمراجعة المشتركة. لا تدخل معلومات خاصة في البحث. اختر هويتك لتطبيق تصنيف جمهور المجموعات. يلزم إعداد الخدمة؛ وإلا سيظل المحتوى محجوبًا.</string>
+	<string name="telegram_ai_disclosure">قبل المتابعة، ستُرسل عبارات البحث وأسماء القنوات/المجموعات وصورة القناة إن أمكن إلى خدمة الذكاء الاصطناعي التي تضبطها. تُخزَّن قرارات مراجعة القنوات المعلّقة في Cloudflare D1 لتطبيقها على المستخدمين؛ وتُستخدم Firebase للمصادقة المجهولة فقط. لا تدخل معلومات خاصة في البحث. اختر هويتك لتطبيق تصنيف جمهور المجموعات. يلزم إعداد الخدمة؛ وإلا سيظل المحتوى محجوبًا.</string>
 	<string name="telegram_gender_men">ذكر</string>
 	<string name="telegram_gender_women">أنثى</string>
 	<string name="telegram_gate_title">بوابة أمان Telegram</string>

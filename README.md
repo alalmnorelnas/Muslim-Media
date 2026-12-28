@@ -208,31 +208,67 @@ git push -u origin main
 
 يستخدم WebView `imoo` بوابة فحص قبل إرسال عبارات البحث أو إظهار المحادثة المحددة. تُحقن مراقبة DOM وطلبات البحث في واجهتي Telegram Web K وA بعد تحميل التطبيق؛ وتبقى الصفحة مخفية إذا لم تُعرف واجهة المحادثة أو فشل طلب الخدمة. تُحظر نطاقات Telegram في WebViews الأخرى، وتُحظر التنقلات من `imoo` إلى نطاقات خارج `web.telegram.org`. روابط `t.me` العامة الواردة إلى التطبيق تُحوّل إلى رابط Telegram Web؛ روابط الدعوة الخاصة لا تُفتح تلقائيًا.
 
-عند أول فتح، يوافق المستخدم على إرسال عبارة البحث واسم المجموعة/القناة ورابط صورتها إلى خدمة Gemini المضبوطة، ويختار هويته (ذكر/أنثى). يحاول الخادم جلب صورة الحساب من نطاقات Telegram المسموح بها حتى لو كانت الصور معطلة في WebView؛ لا تُخزّن الصورة نفسها في Firestore. فشل جلب صورة طُلبت أو فشل الذكاء الاصطناعي يحجب العنصر. البحث يُحجب عند وجود شبهة أو محتوى ضار. القنوات ذات درجة شك أكبر من 40 تُسجل `pending` في Firestore وتبقى محجوبة للجميع؛ والنتائج المريبة أو الضارة أو ذات التصنيف غير المعروف تُرسل للمراجعة أيضًا. لا تُحفظ نتائج السماح الآلي للقنوات منخفضة الشك؛ قرارات الإدارة وحدها تُحفظ عالميًا. عند اعتماد قناة، يجب أن يحدد المدير `audience` بقيمة `men` أو `women` أو `both`، ويُحجب المحتوى إذا لم يطابق هوية المستخدم.
+عند أول فتح، يوافق المستخدم على إرسال عبارة البحث واسم المجموعة/القناة ورابط صورتها إلى خدمة Gemini المضبوطة، ويختار هويته (ذكر/أنثى). يحاول الوسيط جلب صورة الحساب من نطاقات Telegram المسموح بها حتى لو كانت الصور معطلة في WebView؛ لا تُخزّن بايتات الصورة. فشل جلب صورة طُلبت أو فشل الذكاء الاصطناعي يحجب العنصر. البحث يُحجب عند وجود شبهة أو محتوى ضار. القنوات ذات درجة شك أكبر من 40 تُسجل `pending` في قاعدة Cloudflare D1 وتبقى محجوبة للجميع؛ والنتائج المريبة أو الضارة أو ذات التصنيف غير المعروف تُرسل للمراجعة أيضًا. لا تُحفظ نتائج السماح الآلي للقنوات منخفضة الشك؛ قرارات الإدارة وحدها تُحفظ عالميًا. عند اعتماد قناة، يجب أن يحدد المدير `audience` بقيمة `men` أو `women` أو `both`، ويُحجب المحتوى إذا لم يطابق هوية المستخدم.
 
 ### إعداد الخدمة والإدارة
 
-1. أنشئ مشروع Firebase، فعّل Anonymous Authentication وأنشئ قاعدة Firestore. انشر القواعد الموجودة في `firestore.rules`؛ وهي تمنع جميع قراءات وكتابات العميل على سجلات القنوات. وصول المدير يكون من Firebase Console بحساب يملك صلاحية IAM المناسبة، وليس من التطبيق.
-2. انشر Functions باستخدام Firebase CLI. يتطلب نشر Cloud Functions ربط حساب فوترة (خطة Blaze)، حتى إن بقي الاستخدام ضمن الحصة المجانية؛ راقب الحصص والتنبيهات. أضف رابط Gemini HTTPS الذي تختاره كقيمة `GEMINI_API_URL` عند إعداد Functions، واحفظ مفتاح Gemini كسرّ خادمي فقط:
+الخدمة الخلفية هنا تستخدم Cloudflare Workers وD1 بدل Cloud Functions وFirestore، كي يعمل التطبيق دون ترقية Firebase إلى Blaze. Firebase يبقى على خطة Spark للمصادقة المجهولة فقط. الخطة المجانية لـCloudflare وGemini لها حصص وحدود قابلة للتغيير وليست استخدامًا غير محدود؛ عند تجاوز الحصة أو تعطل أي خدمة، يظل المحتوى محجوبًا. لا تُرسل مفاتيح Gemini داخل التطبيق.
+
+1. في Firebase، احتفظ بمشروع Spark، وسجّل تطبيق Android باسم الحزمة `com.MuslimMedia.ans`، وفعّل Anonymous Authentication، وانسخ Web API Key. لا يلزم إنشاء Firestore ولا نشر قواعد Firebase لهذا التصميم؛ إذا سبق أن أنشأت Firestore فيمكن تركه دون استخدام.
+2. أنشئ حساب Cloudflare واختر الخطة المجانية. ثبّت Node.js LTS ثم Wrangler (لا يضيف هذا اعتمادًا إلى التطبيق):
 
    ```sh
-   firebase functions:secrets:set GEMINI_API_KEY
-   firebase deploy --only functions,firestore:rules
+   npm install --global wrangler
+   wrangler login
+   wrangler d1 create muslim-media-telegram
    ```
 
-3. أضف القيمتين التاليتين إلى `~/.gradle/gradle.properties` أو متغيرات بيئة البناء، ولا تضعهما في المستودع. لبناء GitHub Actions أضفهما كـ Actions Variables بالاسمين نفسيهما:
+   شغّل إنشاء قاعدة البيانات من مجلد المشروع حيث لا يوجد ملف إعداد Wrangler. انسخ `database_id` الذي يظهر في النتيجة إلى `database_id` في `cloudflare-worker/wrangler.jsonc` بدل النص `REPLACE_WITH_D1_DATABASE_ID`. ثم ادخل مجلد Worker وأنشئ الجداول:
+
+   ```sh
+   cd cloudflare-worker
+   wrangler d1 execute muslim-media-telegram --remote --file=./schema.sql
+   ```
+
+3. من [Google AI Studio](https://aistudio.google.com/) أنشئ مفتاح Gemini واختر عنوان HTTPS كاملًا لنقطة `generateContent` المتوافقة. احفظ القيم في أسرار Worker (ليس في APK أو مستودع Git):
+
+   ```sh
+   wrangler deploy
+   wrangler secret put FIREBASE_PROJECT_ID
+   wrangler secret put GEMINI_API_URL
+   wrangler secret put GEMINI_API_KEY
+   openssl rand -hex 32
+   wrangler secret put RATE_LIMIT_HMAC_KEY
+   ```
+
+   انشر Worker مرة أولى قبل إضافة الأسرار. أدخل Project ID من إعدادات Firebase، وليس اسم العرض للمشروع. رابط `GEMINI_API_URL` ينبغي أن يكون مثل `https://generativelanguage.googleapis.com/v1beta/models/<model>:generateContent`، مع استخدام نموذج متاح في الحصة المجانية لحسابك. أنشئ قيمة عشوائية بـ`openssl rand -hex 32`، انسخ ناتجها، ثم الصقه عندما يطلب Wrangler قيمة `RATE_LIMIT_HMAC_KEY`. بعد حفظ الأسرار تنشر أوامر `wrangler secret put` نسخًا محدّثة للدالة. مفتاح Firebase Web API مُعرّف عميل عام مطلوب لتسجيل الدخول المجهول؛ لا تخلطه بمفتاح Gemini.
+4. بعد النشر سيظهر عنوان Worker ينتهي عادةً بـ`.workers.dev`. أضف القيمتين التاليتين إلى `~/.gradle/gradle.properties` أو متغيرات بيئة البناء، ولا تضعهما في المستودع. لبناء GitHub Actions أضفهما كـ Actions Variables بالاسمين نفسيهما:
 
    ```properties
-   TELEGRAM_GUARD_ENDPOINT=https://<function-url>/telegramModeration
+   TELEGRAM_GUARD_ENDPOINT=https://<worker-name>.<account>.workers.dev
    FIREBASE_WEB_API_KEY=<firebase-web-api-key>
    ```
 
-   يجب أن يكون `GEMINI_API_URL` رابط Gemini `generateContent` المتوافق مع تمرير المفتاح في معامل `key`. مفتاح Firebase Web API مُعرّف عميل عام وليس سرًا؛ قيّده من Google Cloud إلى واجهات Firebase اللازمة. **لا تضع `GEMINI_API_KEY` في APK أو Gradle أو GitHub؛ ضعه فقط كسر Functions.**
-4. لمراجعة الطلبات: افتح Firestore Console ← `telegramChannels`، رشّح `status == pending`، وافحص الاسم ورابط صورة القناة ودرجة الشك والسبب. لتطبيق القرار على الجميع عدّل `status` إلى `approved` أو `blocked`. عند الاعتماد أضف/عدّل `audience` إلى `men` أو `women` أو `both`. لا توجد واجهة إدارة داخل التطبيق؛ صلاحيات Firebase Console هي حدّ الإدارة.
-5. ابنِ APK بعد ضبط إعدادات Gradle كما هو موضح في قسم البناء. عند ترك الإعدادات فارغة أو تعطل الخادم، تبقى عمليات البحث والقنوات محجوبة.
+   قيّد Firebase Web API Key من Google Cloud إلى واجهات Firebase اللازمة. **لا تضع `GEMINI_API_KEY` في APK أو Gradle أو GitHub؛ ضعه فقط كـCloudflare Worker Secret.**
+5. لمراجعة الطلبات، افتح Cloudflare Dashboard ← **Workers & Pages → D1 → muslim-media-telegram → Console**. اعرض المعلّق:
+
+   ```sql
+   SELECT channel_id, name, suspicion_score, reason, suggested_audience, avatar_url
+   FROM telegram_channels WHERE status = 'pending';
+   ```
+
+   للاعتماد عيّن `status='approved'` و`audience` إلى `men` أو `women` أو `both`. للحظر عيّن `status='blocked'`. مثال للقناة المراد اعتمادها:
+
+   ```sql
+   UPDATE telegram_channels SET status='approved', audience='both',
+     updated_at=datetime('now') WHERE channel_id='@channelname';
+   ```
+
+   لا توجد واجهة إدارة داخل التطبيق؛ تحكم بمراجعة السجلات من حساب Cloudflare الموثوق فقط. التطبيق لا يملك واجهة كتابة إلى D1.
+6. ابنِ APK بـ`./gradlew assembleRelease` بعد إضافة قيم Gradle. تنشئ الخدمة حساب Firebase المجهول للمستخدم وتتحقق من توقيع Firebase ID token داخل Worker. عند ترك الإعدادات فارغة أو تعطل أي خدمة، تبقى عمليات البحث والقنوات محجوبة.
 
 ### حدود البوابة
 
 هذه حماية دفاعية أفضل جهد وليست ضمانًا كاملًا: Telegram Web تطبيق مغلق ومتغير، والـselectors ومكالمات البحث الداخلية ليست واجهة مستقرة أو موثقة. تعمل حقنات JavaScript بعد تحميل صفحة Telegram، ولذلك لا يمكن إثبات اعتراض كل طلب أو منع كل ومضة محتوى عند تغيير الواجهة. كما أن المحتوى الذي يُعرض داخل المحادثة بعد اعتماد المجموعة لا يخضع لتصنيف Gemini لكل رسالة أو صورة؛ Mahjoob لا يغطي كل مخططات الصور/الرسائل. إذا غيّر Telegram واجهته فقد يظل المحتوى مخفيًا أو قد لا يُكتشف انتقال قبل ظهوره. اختبار توافق K/A الفعلي يتطلب حساب Telegram وجهاز Android/WebView؛ لم يُنفذ اختبار حي في بيئة التطوير.
 
-مصادقة الخدمة تعتمد تسجيل Firebase مجهولًا، مع إبقاء قرار الإدارة في الخادم وقواعد Firestore؛ لكنها ليست بديلًا عن App Check أو حدود استخدام ومراقبة تكلفة على مشروعك. يُنصح بتفعيل App Check/Play Integrity، وقيود Gemini، وتنبيهات الفوترة قبل نشر التطبيق على نطاق واسع. لا يُحفظ نص البحث في Firestore، لكنه يُرسل عبر الشبكة إلى خادمك ثم إلى مزوّد Gemini، كما يُحفظ الاسم ورابط الصورة للقنوات المعلقة؛ تحقّق من شروط الخصوصية والاحتفاظ لدى مزوّد Gemini الذي تختاره.
+مصادقة الخدمة تعتمد تسجيل Firebase مجهولًا والتحقق من توقيع ID token داخل Worker. توجد حدود طلبات لكل IP ولكل UID في قاعدة D1؛ تُخزن مفاتيح HMAC لهذه الحدود بدل IP/UID الخام وتُنظف يوميًا، لكنها لا تمنع إنشاء حسابات مجهولة متعددة ولا تحل محل حماية ضد إساءة الاستخدام. قد تتشارك الأجهزة خلف الشبكة نفسها حدّ IP. حصص Cloudflare وGemini المجانية تتغير ويمكن استهلاكها أو تعطيل الخدمة عند التجاوز؛ لا توجد ضمانة استخدام مجاني غير محدود. لا يُحفظ نص البحث في D1، لكنه يُرسل عبر الشبكة إلى Worker ثم Gemini؛ تُخزن أسماء القنوات ورابط الصورة للقنوات المعلقة، إضافة إلى بصمة الصورة وبيانات القرار، ولا تُحفظ بايتات الصورة. تحقّق من شروط الخصوصية والاحتفاظ لدى مزود Gemini الذي تختاره.
