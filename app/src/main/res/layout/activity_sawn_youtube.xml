@@ -96,6 +96,18 @@
 					android:layout_height="match_parent"
 					app:resize_mode="fit"
 					app:use_controller="true" />
+				<TextView
+					android:id="@+id/sawnVideoFilterOverlay"
+					android:layout_width="match_parent"
+					android:layout_height="match_parent"
+					android:background="#E6101824"
+					android:gravity="center"
+					android:padding="24dp"
+					android:text="جارٍ فحص إطار الفيديو..."
+					android:textColor="#FFFFFFFF"
+					android:textSize="16sp"
+					android:textStyle="bold"
+					android:visibility="gone" />
 				<com.google.android.material.progressindicator.CircularProgressIndicator
 					android:id="@+id/playerLoading"
 					android:layout_width="wrap_content"
