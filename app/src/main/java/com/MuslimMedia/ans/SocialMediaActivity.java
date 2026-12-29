@@ -3077,13 +3077,46 @@ DO NOT FORGET TO ADD THE PERMISSION TO THE MANIFEST TO RUN THIS APP, YOU CAN USE
 	private void openTelegramWeb(String initialUrl) {
 		if (!telegramGuard.hasConsent()) {
 			final int[] selectedIdentity = {-1};
+			RadioButton menOption = new RadioButton(this);
+			menOption.setId(View.generateViewId());
+			menOption.setText(R.string.telegram_gender_men);
+			RadioButton womenOption = new RadioButton(this);
+			womenOption.setId(View.generateViewId());
+			womenOption.setText(R.string.telegram_gender_women);
+			RadioGroup identityOptions = new RadioGroup(this);
+			identityOptions.setOrientation(RadioGroup.VERTICAL);
+			identityOptions.addView(menOption);
+			identityOptions.addView(womenOption);
+			identityOptions.setOnCheckedChangeListener((group, checkedId) -> {
+				if (checkedId == menOption.getId()) {
+					selectedIdentity[0] = 0;
+				} else if (checkedId == womenOption.getId()) {
+					selectedIdentity[0] = 1;
+				} else {
+					selectedIdentity[0] = -1;
+				}
+			});
+			LinearLayout consentContent = new LinearLayout(this);
+			consentContent.setOrientation(LinearLayout.VERTICAL);
+			int horizontalPadding = (int) (24 * getResources().getDisplayMetrics().density);
+			int verticalPadding = (int) (8 * getResources().getDisplayMetrics().density);
+			consentContent.setPadding(horizontalPadding, verticalPadding,
+					horizontalPadding, verticalPadding);
+			consentContent.addView(identityOptions,
+					new LinearLayout.LayoutParams(
+							ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+			TextView disclosure = new TextView(this);
+			disclosure.setText(R.string.telegram_ai_disclosure);
+			disclosure.setTextSize(14);
+			disclosure.setPadding(0, verticalPadding, 0, verticalPadding);
+			consentContent.addView(disclosure,
+					new LinearLayout.LayoutParams(
+							ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+			ScrollView consentScroll = new ScrollView(this);
+			consentScroll.addView(consentContent);
 			AlertDialog dialog = new AlertDialog.Builder(this)
 					.setTitle(R.string.telegram_ai_disclosure_title)
-					.setMessage(R.string.telegram_ai_disclosure)
-					.setSingleChoiceItems(new String[] {
-							getString(R.string.telegram_gender_men),
-							getString(R.string.telegram_gender_women)
-					}, -1, (dialogInterface, which) -> selectedIdentity[0] = which)
+					.setView(consentScroll)
 					.setNegativeButton("إلغاء", (dialogInterface, which) -> { })
 					.setPositiveButton("متابعة", null)
 					.create();
