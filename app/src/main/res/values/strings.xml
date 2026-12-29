@@ -17,6 +17,7 @@
 	<string name="welcome_tip">لأفضل استفادة: ابدأ بضبط وقتك، ثم اختر مستوى التشويش والتصفية الذي يناسبك. يمكنك تعديل الخيارات لاحقًا من الشاشة الرئيسية.</string>
 	<string name="welcome_start">ابدأ الآن</string>
 	<string name="welcome_footer">بحث ومواقع تواصل وأدوات تساعدك على استخدام أكثر وعيًا</string>
+	<string name="open_tasbeeh">فتح السبحة</string>
 	<string name="mahjoob_status_loading">جارٍ تهيئة التصفية المحلية...</string>
 	<string name="mahjoob_status_ready">التصفية المحلية جاهزة</string>
 	<string name="mahjoob_status_unavailable">التصفية المحلية غير متاحة؛ ستبقى العناصر محجوبة عند تعذر التحقق</string>

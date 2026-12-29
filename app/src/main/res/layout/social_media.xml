@@ -747,8 +747,10 @@
 					android:layout_width="50dp"
 					android:layout_height="50dp"
 					android:background="#673AB7"
-					android:src="@drawable/saph_2"
-					android:scaleType="fitXY" />
+					android:contentDescription="@string/open_tasbeeh"
+					android:padding="9dp"
+					android:src="@drawable/ic_tasbeeh_beads"
+					android:scaleType="centerInside" />
 				<ImageView
 					android:id="@+id/refresh"
 					android:layout_width="50dp"
