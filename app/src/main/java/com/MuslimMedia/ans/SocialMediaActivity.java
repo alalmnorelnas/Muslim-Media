@@ -62,6 +62,8 @@ import com.MuslimMedia.ans.mahjoob.TelegramGuard;
 import com.MuslimMedia.ans.mahjoob.MahjoobImageInterceptor;
 import com.MuslimMedia.ans.mahjoob.MahjoobSettings;
 import com.MuslimMedia.ans.mahjoob.MahjoobVideoBridge;
+import com.MuslimMedia.ans.ui.AppTheme;
+import com.MuslimMedia.ans.ui.ThemeManager;
 import java.io.*;
 import java.text.*;
 import java.text.SimpleDateFormat;
@@ -255,12 +257,15 @@ public class SocialMediaActivity extends AppCompatActivity {
 	private SharedPreferences imo_clic;
 	private Intent go_to_sbha = new Intent();
 	private final ArrayList<BroadcastReceiver> downloadReceivers = new ArrayList<>();
+	private final ThemeManager.Listener fabThemeListener = this::applyFabTheme;
 	
 	@Override
 	protected void onCreate(Bundle _savedInstanceState) {
 		super.onCreate(_savedInstanceState);
 		setContentView(R.layout.social_media);
 		initialize(_savedInstanceState);
+		ThemeManager.get(this).addListener(fabThemeListener);
+		applyFabTheme();
 		AmiriFont.applyToActivity(this);
 		
 		if (Build.VERSION.SDK_INT <= Build.VERSION_CODES.S_V2
@@ -2023,6 +2028,7 @@ public class SocialMediaActivity extends AppCompatActivity {
 	
 	@Override
 	public void onDestroy() {
+		ThemeManager.get(this).removeListener(fabThemeListener);
 		mahjoobStateListener = null;
 		if (telegramGuard != null) {
 			telegramGuard.close();
@@ -2926,17 +2932,7 @@ public class SocialMediaActivity extends AppCompatActivity {
 	
 	
 	public void _fab() {
-		fab_enable_image.setBackground(new GradientDrawable() { public GradientDrawable getIns(int a, int b) { this.setCornerRadius(a); this.setColor(b); return this; } }.getIns((int)25, 0xFF673AB7));
-		fabBlurToggle.setBackground(new GradientDrawable() { public GradientDrawable getIns(int a, int b) { this.setCornerRadius(a); this.setColor(b); return this; } }.getIns((int)25, 0xFF673AB7));
-		back_home_btn.setBackground(new GradientDrawable() { public GradientDrawable getIns(int a, int b) { this.setCornerRadius(a); this.setColor(b); return this; } }.getIns((int)25, 0xFF673AB7));
-		back_btn.setBackground(new GradientDrawable() { public GradientDrawable getIns(int a, int b) { this.setCornerRadius(a); this.setColor(b); return this; } }.getIns((int)25, 0xFF673AB7));
-		web.setBackground(new GradientDrawable() { public GradientDrawable getIns(int a, int b) { this.setCornerRadius(a); this.setColor(b); return this; } }.getIns((int)25, 0xFF673AB7));
-		block_urll.setBackground(new GradientDrawable() { public GradientDrawable getIns(int a, int b) { this.setCornerRadius(a); this.setColor(b); return this; } }.getIns((int)25, 0xFF673AB7));
-		light_night_mode.setBackground(new GradientDrawable() { public GradientDrawable getIns(int a, int b) { this.setCornerRadius(a); this.setColor(b); return this; } }.getIns((int)25, 0xFF673AB7));
-		mute.setBackground(new GradientDrawable() { public GradientDrawable getIns(int a, int b) { this.setCornerRadius(a); this.setColor(b); return this; } }.getIns((int)25, 0xFF673AB7));
-		imageview15.setBackground(new GradientDrawable() { public GradientDrawable getIns(int a, int b) { this.setCornerRadius(a); this.setColor(b); return this; } }.getIns((int)25, 0xFF673AB7));
-		refresh.setBackground(new GradientDrawable() { public GradientDrawable getIns(int a, int b) { this.setCornerRadius(a); this.setColor(b); return this; } }.getIns((int)25, 0xFF673AB7));
-		sbha_btn.setBackground(new GradientDrawable() { public GradientDrawable getIns(int a, int b) { this.setCornerRadius(a); this.setColor(b); return this; } }.getIns((int)25, 0xFF673AB7));
+		applyFabTheme();
 		linear1.setVisibility(View.VISIBLE);
 		fab_linear.setVisibility(View.INVISIBLE);
 		faab = false;
@@ -2962,6 +2958,38 @@ public class SocialMediaActivity extends AppCompatActivity {
 		somd = 0;
 		webview1.setVisibility(View.INVISIBLE);
 		_extra_oncreate_code();
+	}
+
+	private void applyFabTheme() {
+        if (_fab == null || sbha_btn == null || refresh == null || imageview15 == null
+                || mute == null || light_night_mode == null || block_urll == null
+                || web == null || back_btn == null || back_home_btn == null
+                || fab_enable_image == null || fabBlurToggle == null) {
+            return;
+        }
+
+        AppTheme theme = ThemeManager.get(this).theme();
+        int radius = Math.round(25 * getResources().getDisplayMetrics().density);
+        ImageView[] actions = {
+                sbha_btn, refresh, imageview15, mute, light_night_mode, block_urll,
+                web, back_btn, back_home_btn, fab_enable_image, fabBlurToggle
+        };
+        for (ImageView action : actions) {
+            GradientDrawable background = new GradientDrawable();
+            background.setShape(GradientDrawable.RECTANGLE);
+            background.setCornerRadius(radius);
+            background.setColor(theme.primary);
+            action.setBackground(background);
+            action.setColorFilter(theme.onPrimary, PorterDuff.Mode.SRC_IN);
+            action.setTag(R.id.ui_skip, Boolean.TRUE);
+        }
+
+        _fab.setBackgroundTintList(ColorStateList.valueOf(theme.primary));
+        int rippleColor = (theme.onPrimary & 0x00FFFFFF) | 0x33000000;
+        _fab.setRippleColor(ColorStateList.valueOf(rippleColor));
+        _fab.setImageTintList(ColorStateList.valueOf(theme.onPrimary));
+        _fab.setImageResource(faab ? R.drawable.ic_details_white : R.drawable.ic_expand_less_white);
+        _fab.setTag(R.id.ui_skip, Boolean.TRUE);
 	}
 	
 	
