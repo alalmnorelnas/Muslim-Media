@@ -215,6 +215,19 @@
         setHidden(false, "");
         return;
       }
+      const routePath = String(location.pathname || "").toLowerCase();
+      const routeHash = String(location.hash || "");
+      const telegramVariantRoute = /^\/(a|k)\/?$/.test(routePath);
+      if (telegramVariantRoute && !routeHash) {
+        if (checkingPeer) {
+          scanGeneration++;
+          checkingPeer = "";
+        }
+        blockedPeer = "";
+        visiblePeer = "telegram-variant-loading";
+        setHidden(false, "");
+        return;
+      }
       const home = document.querySelector(
         ".chatlist-container,.chat-list,#column-left,.folders-tabs,.sidebar-left"
       );

@@ -8,7 +8,7 @@ const guardScript = fs.readFileSync(
   path.join(__dirname, "../../main/assets/telegram_guard.js"), "utf8"
 );
 
-async function visibilityMessages(authenticationSelector, bodyText = "") {
+async function visibilityMessages(authenticationSelector, bodyText = "", pathname = "/a/") {
   const messages = [];
   const nativeBridge = {
     addEventListener() {},
@@ -35,7 +35,7 @@ async function visibilityMessages(authenticationSelector, bodyText = "") {
     window: { MuslimTelegramGateNative: nativeBridge, addEventListener() {} },
     document,
     location: {
-      pathname: "/a/",
+      pathname,
       search: "",
       hash: "",
       hostname: "web.telegram.org",
@@ -71,5 +71,10 @@ test("shows Telegram Web auth pages using login and phone selectors", async () =
 });
 
 test("keeps an unrecognized Telegram screen blocked", async () => {
-  assert.deepEqual(await visibilityMessages(null), [true, true]);
+  assert.deepEqual(await visibilityMessages(null, "", "/z/"), [true, true]);
+});
+
+test("shows Telegram K or A login route while it has no peer", async () => {
+  assert.deepEqual(await visibilityMessages(null, "", "/k/"), [true, false]);
+  assert.deepEqual(await visibilityMessages(null, "", "/a/"), [true, false]);
 });
