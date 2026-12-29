@@ -56,6 +56,8 @@
         + ".auth-container,.auth-phone,.phone-input,.login-form,.login-page,"
         + ".qr-container,.qr-code,.qr-canvas,.qr-login,[data-testid='auth-page'],"
         + "[class*='auth' i],[class*='login' i],[class*='qr-login' i],"
+          + ".auth-wrapper,.auth-form-wrapper,.login-wrapper,.phone-wrapper,"
+          + "[data-testid*='login' i],[data-testid*='auth' i],"
         + "input[type='tel'],input[autocomplete='tel'],input[name='phone_number'],"
         + "form[action*='auth'],form[action*='login']"
     )) {

@@ -1479,6 +1479,7 @@ public class SocialMediaActivity extends AppCompatActivity {
 				applyBlur(_param1);
 				if (_url.startsWith("https://web.telegram.org/")) {
 					telegramGuard.injectScript();
+					_param1.postDelayed(telegramGuard::probeAuthenticationFallback, 2500);
 				} else {
 					telegramGuard.navigationStarted();
 				}

@@ -90,3 +90,8 @@ test("keeps unidentified peer fragments blocked", async () => {
   assert.deepEqual(await visibilityMessages(null, "", "/", "#@somechannel"), [true, true]);
   assert.deepEqual(await visibilityMessages(null, "", "/a/", "#@somechannel"), [true, true]);
 });
+
+test("shows auth wrappers and QR login variants", async () => {
+  assert.deepEqual(await visibilityMessages(".auth-wrapper"), [true, false]);
+  assert.deepEqual(await visibilityMessages(".login-wrapper"), [true, false]);
+});

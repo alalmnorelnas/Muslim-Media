@@ -157,6 +157,50 @@ public final class TelegramGuard {
 		}
 	}
 
+	public void probeAuthenticationFallback() {
+		String probe = "(function(){"
+				+ "var path=(location.pathname||'').toLowerCase();"
+				+ "var hash=String(location.hash||'');"
+				+ "var peer=false;"
+				+ "var peerSelectors=['.chat-info .peer-title','.chat-info-container .peer-title',"
+				+ "'.profile-content .peer-title','#column-center .chat-info .peer-title',"
+				+ "'.topbar .user-title','.ChatInfo .peer-title','[data-testid=\"chat-info\"] .peer-title'];"
+				+ "for(var i=0;i<peerSelectors.length;i++){var node=document.querySelector(peerSelectors[i]);"
+				+ "if(node&&(node.innerText||node.textContent||'').trim()){peer=true;break;}}"
+				+ "var auth=document.querySelector("
+				+ "\".auth-pages,.auth-page,.authPages,.authPage,.page-auth,.auth-form,"
+				+ ".auth-container,.auth-phone,.phone-input,.login-form,.login-page,"
+				+ ".qr-container,.qr-code,.qr-canvas,.qr-login,[data-testid='auth-page'],"
+				+ "[class*='auth' i],[class*='login' i],[class*='qr-login' i],"
+				+ "input[type='tel'],input[autocomplete='tel'],input[name='phone_number'],"
+				+ "form[action*='auth'],form[action*='login']\");"
+				+ "var body=String(document.body&&(document.body.innerText||'')||'').trim();"
+				+ "if(/(?:log ?in|sign ?in|phone number|enter (?:your )?(?:phone|mobile)|"
+				+ "scan qr|رمز الدخول|رقم الهاتف|ادخل رقم|أدخل رقم|تسجيل الدخول|"
+				+ "مسح رمز|البقاء مسجل|continue with phone|log in by qr)/i.test(body)){auth=true;}"
+				+ "var isLoginRoute=(path==='/'||path==='\\/a'||path==='\\/a/'"
+				+ "||path==='\\/k'||path==='\\/k/');"
+				+ "var hashLower=hash.toLowerCase();"
+				+ "var loginHash=!hash||hashLower==='#/login'||hashLower==='#/auth'"
+				+ "||hashLower==='#/qr'||hashLower==='#/phone'"
+				+ "||hashLower.indexOf('#/login/')===0||hashLower.indexOf('#/auth/')===0"
+				+ "||hashLower.indexOf('#/qr/')===0||hashLower.indexOf('#/phone/')===0;"
+				+ "var allowed=!peer&&auth;"
+				+ "if(isLoginRoute&&loginHash&&!peer&&"
+				+ "!document.querySelector('.topbar,.chat-info-container,.messages-container,"
+				+ ".messages-list,.bubbles,.bubbles-inner,.MessageList')){allowed=true;}"
+				+ "if(allowed){"
+				+ "if(document.documentElement){document.documentElement.style.setProperty('visibility','visible','important');}"
+				+ "return 'allowed';"
+				+ "}return 'blocked';"
+				+ "})()";
+		telegramWebView.evaluateJavascript(probe, value -> {
+			if ("\"allowed\"".equals(value)) {
+				mainHandler.post(() -> listener.onGateAllowed());
+			}
+		});
+	}
+
 	public WebResourceResponse interceptNavigation(WebView view, WebResourceRequest request) {
 		if (request == null || request.getUrl() == null) {
 			return null;
