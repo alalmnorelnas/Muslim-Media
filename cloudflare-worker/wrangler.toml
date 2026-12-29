@@ -1,0 +1,11 @@
+name = "muslim-media-telegram-moderation"
+main = "src/index.js"
+compatibility_date = "2026-12-28"
+
+[triggers]
+crons = ["17 3 * * *"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "muslim-media-telegram"
+database_id = "REPLACE_WITH_D1_DATABASE_ID"

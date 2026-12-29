@@ -215,7 +215,7 @@ git push -u origin main
 الخدمة الخلفية هنا تستخدم Cloudflare Workers وD1 بدل Cloud Functions وFirestore، كي يعمل التطبيق دون ترقية Firebase إلى Blaze. Firebase يبقى على خطة Spark للمصادقة المجهولة فقط. الخطة المجانية لـCloudflare وGemini لها حصص وحدود قابلة للتغيير وليست استخدامًا غير محدود؛ عند تجاوز الحصة أو تعطل أي خدمة، يظل المحتوى محجوبًا. لا تُرسل مفاتيح Gemini داخل التطبيق.
 
 1. في Firebase، احتفظ بمشروع Spark، وسجّل تطبيق Android باسم الحزمة `com.MuslimMedia.ans`، وفعّل Anonymous Authentication، وانسخ Web API Key. لا يلزم إنشاء Firestore ولا نشر قواعد Firebase لهذا التصميم؛ إذا سبق أن أنشأت Firestore فيمكن تركه دون استخدام.
-2. في Cloudflare أنشئ D1 باسم `muslim-media-telegram` ونفّذ مرة واحدة SQL الموجود في `cloudflare-worker/schema.sql` من Console. احتفظ بـDatabase ID.
+2. في Cloudflare أنشئ D1 باسم `muslim-media-telegram` ونفّذ مرة واحدة SQL الموجود في `cloudflare-worker/schema.sql` من Console. احتفظ بـDatabase ID؛ سيربطه مسار النشر بإعداد Wrangler تلقائيًا.
 3. من [Google AI Studio](https://aistudio.google.com/) أنشئ مفتاح Gemini واختر رابط `generateContent` المتوافق، مثل `https://generativelanguage.googleapis.com/v1beta/models/<model>:generateContent`. أدخل Project ID من إعدادات Firebase، وليس اسم العرض للمشروع.
 4. للنشر من الهاتف دون تثبيت أدوات، افتح إعدادات مستودع GitHub ← **Secrets and variables → Actions**. أضف المتغير `CF_D1_DATABASE_ID` بقيمة Database ID، وأضف الأسرار التالية:
 
