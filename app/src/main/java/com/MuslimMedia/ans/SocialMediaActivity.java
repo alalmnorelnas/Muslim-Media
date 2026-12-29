@@ -1236,39 +1236,6 @@ public class SocialMediaActivity extends AppCompatActivity {
 			}
 
 			@Override
-			public void onReceivedError(WebView view, WebResourceRequest request,
-					WebResourceError error) {
-				if (request != null && request.isForMainFrame()) {
-					telegramGuard.recordWebViewError("onReceivedError",
-							"URL=" + request.getUrl()
-									+ "\nCode=" + error.getErrorCode()
-									+ "\nDescription=" + error.getDescription());
-					telegramGuard.navigationStarted();
-				}
-				super.onReceivedError(view, request, error);
-			}
-
-			@Override
-			public void onReceivedHttpError(WebView view, WebResourceRequest request,
-					WebResourceResponse errorResponse) {
-				if (request != null && request.isForMainFrame()) {
-					telegramGuard.recordWebViewError("onReceivedHttpError",
-							"URL=" + request.getUrl()
-									+ "\nStatus=" + errorResponse.getStatusCode()
-									+ "\nReason=" + errorResponse.getReasonPhrase());
-				}
-				super.onReceivedHttpError(view, request, errorResponse);
-			}
-
-			@Override
-			public boolean onRenderProcessGone(WebView view,
-					RenderProcessGoneDetail detail) {
-				telegramGuard.recordWebViewError("onRenderProcessGone",
-						"DidCrash=" + detail.didCrash());
-				return true;
-			}
-
-			@Override
 			public void onPageStarted(WebView _param1, String _param2, Bitmap _param3) {
 				final String _url = _param2;
 				edittext3.setText(_url);
@@ -1500,6 +1467,35 @@ public class SocialMediaActivity extends AppCompatActivity {
 				WebResourceResponse telegramResponse = telegramGuard.interceptNavigation(view, request);
 				if (telegramResponse != null) return telegramResponse;
 				return mahjoobImageInterceptor == null ? null : mahjoobImageInterceptor.intercept(view, request);
+			}
+
+			@Override
+			public void onReceivedError(WebView view, WebResourceRequest request,
+					WebResourceError error) {
+				if (request != null) {
+					telegramGuard.recordResourceFailure("onReceivedError", request,
+							error.getErrorCode(), error.getDescription().toString());
+					if (request.isForMainFrame()) telegramGuard.navigationStarted();
+				}
+				super.onReceivedError(view, request, error);
+			}
+
+			@Override
+			public void onReceivedHttpError(WebView view, WebResourceRequest request,
+					WebResourceResponse errorResponse) {
+				if (request != null) {
+					telegramGuard.recordResourceFailure("onReceivedHttpError", request,
+							errorResponse.getStatusCode(), errorResponse.getReasonPhrase());
+				}
+				super.onReceivedHttpError(view, request, errorResponse);
+			}
+
+			@Override
+			public boolean onRenderProcessGone(WebView view,
+					RenderProcessGoneDetail detail) {
+				telegramGuard.recordWebViewError("onRenderProcessGone",
+						"DidCrash=" + detail.didCrash());
+				return true;
 			}
 
 			@Override
@@ -2726,6 +2722,16 @@ public class SocialMediaActivity extends AppCompatActivity {
 			
 		});
 		imoo.setWebChromeClient(new WebChromeClient() {
+			@Override
+			public boolean onConsoleMessage(ConsoleMessage message) {
+				if (message.messageLevel() == ConsoleMessage.MessageLevel.ERROR
+						|| message.messageLevel() == ConsoleMessage.MessageLevel.WARNING) {
+					telegramGuard.recordConsoleMessage(message.messageLevel().name(),
+							message.message(), message.sourceId(), message.lineNumber());
+				}
+				return super.onConsoleMessage(message);
+			}
+
 			// For 3.0+ Devices
 			protected void openFileChooser(ValueCallback uploadMsg, String acceptType) { mUploadMessage = uploadMsg; Intent i = new Intent(Intent.ACTION_GET_CONTENT); i.addCategory(Intent.CATEGORY_OPENABLE);
 				i.setType("image/*"); startActivityForResult(Intent.createChooser(i, "File Browser"), FILECHOOSER_RESULTCODE);
@@ -3217,6 +3223,7 @@ DO NOT FORGET TO ADD THE PERMISSION TO THE MANIFEST TO RUN THIS APP, YOU CAN USE
 		twitt.setVisibility(View.GONE);
 		whats.setVisibility(View.GONE);
 		imoo.setVisibility(View.VISIBLE);
+		telegramGuard.resetBlankRecovery();
 		telegramGuard.navigationStarted();
 		imoo.getSettings().setJavaScriptEnabled(true);
 		imoo.getSettings().setDomStorageEnabled(true);

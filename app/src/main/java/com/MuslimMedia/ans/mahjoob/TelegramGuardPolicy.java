@@ -5,7 +5,19 @@ import java.net.URISyntaxException;
 import java.util.Locale;
 
 public final class TelegramGuardPolicy {
+	public enum BlankPageRecovery {
+		RELOAD,
+		SWITCH_VARIANT,
+		STOP
+	}
+
 	private TelegramGuardPolicy() {
+	}
+
+	public static BlankPageRecovery nextBlankPageRecovery(int completedAttempts) {
+		if (completedAttempts <= 0) return BlankPageRecovery.RELOAD;
+		if (completedAttempts == 1) return BlankPageRecovery.SWITCH_VARIANT;
+		return BlankPageRecovery.STOP;
 	}
 
 	public static boolean isTelegramUrl(String value) {

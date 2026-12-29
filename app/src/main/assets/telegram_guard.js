@@ -44,11 +44,13 @@
     const now = Date.now ? Date.now() : 0;
     if (now && now - lastDiagnosticAt < 60000) return;
     lastDiagnosticAt = now;
+    const path = String(location.pathname || "").toLowerCase();
+    const route = path === "/" ? "/" : /^\/a\/?$/.test(path) ? "/a"
+      : /^\/k\/?$/.test(path) ? "/k" : "/other";
     sendNative("diagnostic", {
       state,
-      url: location.href,
-      pathname: location.pathname,
-      hash: location.hash,
+      route,
+      hashPresent: !!location.hash,
       title: document.title || "",
       readyState: document.readyState || "",
       bodyLength: document.body ? (document.body.innerText || "").length : 0,

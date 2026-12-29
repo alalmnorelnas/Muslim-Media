@@ -36,4 +36,14 @@ public class TelegramGuardPolicyTest {
 		assertFalse(TelegramGuardPolicy.isPublicTelegramChannelLink("https://t.me/+privateInvite"));
 		assertFalse(TelegramGuardPolicy.isPublicTelegramChannelLink("https://example.com/channelname"));
 	}
+
+	@Test
+	public void blankPageRecoveryStopsAfterReloadAndVariantSwitch() {
+		assertEquals(TelegramGuardPolicy.BlankPageRecovery.RELOAD,
+				TelegramGuardPolicy.nextBlankPageRecovery(0));
+		assertEquals(TelegramGuardPolicy.BlankPageRecovery.SWITCH_VARIANT,
+				TelegramGuardPolicy.nextBlankPageRecovery(1));
+		assertEquals(TelegramGuardPolicy.BlankPageRecovery.STOP,
+				TelegramGuardPolicy.nextBlankPageRecovery(2));
+	}
 }
