@@ -1,0 +1,70 @@
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const test = require("node:test");
+const vm = require("node:vm");
+
+const guardScript = fs.readFileSync(
+  path.join(__dirname, "../../main/assets/telegram_guard.js"), "utf8"
+);
+
+async function visibilityMessages(authenticationSelector) {
+  const messages = [];
+  const nativeBridge = {
+    addEventListener() {},
+    postMessage(value) {
+      messages.push(JSON.parse(value));
+    }
+  };
+  const document = {
+    body: { innerText: "" },
+    documentElement: { style: { setProperty() {} } },
+    querySelector(selector) {
+      return authenticationSelector && selector.includes(authenticationSelector) ? {} : null;
+    },
+    querySelectorAll() {
+      return [];
+    },
+    addEventListener() {}
+  };
+  class MutationObserver {
+    observe() {}
+  }
+  class KeyboardEvent {}
+  const context = {
+    window: { MuslimTelegramGateNative: nativeBridge, addEventListener() {} },
+    document,
+    location: {
+      pathname: "/a/",
+      search: "",
+      hash: "",
+      hostname: "web.telegram.org",
+      href: "https://web.telegram.org/a/"
+    },
+    history: { pushState() {}, replaceState() {} },
+    MutationObserver,
+    URL,
+    URLSearchParams,
+    setTimeout,
+    clearTimeout,
+    getComputedStyle: () => ({ backgroundImage: "" }),
+    Event,
+    KeyboardEvent
+  };
+  vm.runInNewContext(guardScript, context);
+  await new Promise((resolve) => setTimeout(resolve, 240));
+  return messages.filter((message) => message.type === "visibility")
+    .map((message) => message.visible);
+}
+
+test("shows Telegram's phone authentication screen", async () => {
+  assert.deepEqual(await visibilityMessages("input[type='tel']"), [true, false]);
+});
+
+test("shows Telegram's QR authentication screen", async () => {
+  assert.deepEqual(await visibilityMessages(".qr-container"), [true, false]);
+});
+
+test("keeps an unrecognized Telegram screen blocked", async () => {
+  assert.deepEqual(await visibilityMessages(null), [true, true]);
+});
