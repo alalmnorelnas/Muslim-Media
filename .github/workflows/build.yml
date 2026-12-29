@@ -49,14 +49,18 @@ jobs:
           SIGNING_PASSPHRASE: ${{ secrets.SIGNING_PASSPHRASE }}
         run: |
           if [ -n "$SIGNING_PASSPHRASE" ] && [ -f signing/muslimmedia.p12.enc ]; then
-            openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 -pass env:SIGNING_PASSPHRASE \
-              -in signing/muslimmedia.p12.enc -out "$RUNNER_TEMP/muslimmedia.p12"
-            {
-              echo "SIGNING_STORE_FILE=$RUNNER_TEMP/muslimmedia.p12"
-              echo "SIGNING_PASSWORD=$SIGNING_PASSPHRASE"
-              echo "SIGNING_ALIAS=muslimmedia"
-            } >> "$GITHUB_ENV"
-            echo "Fixed signing key is ready."
+            if openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 -pass env:SIGNING_PASSPHRASE \
+              -in signing/muslimmedia.p12.enc -out "$RUNNER_TEMP/muslimmedia.p12"; then
+              {
+                echo "SIGNING_STORE_FILE=$RUNNER_TEMP/muslimmedia.p12"
+                echo "SIGNING_PASSWORD=$SIGNING_PASSPHRASE"
+                echo "SIGNING_ALIAS=muslimmedia"
+              } >> "$GITHUB_ENV"
+              echo "Fixed signing key is ready."
+            else
+              rm -f "$RUNNER_TEMP/muslimmedia.p12"
+              echo "::warning::SIGNING_PASSPHRASE does not decrypt the checked-in signing key; APKs will use a temporary key."
+            fi
           else
             echo "::warning::Fixed signing key is not configured yet; APKs will use a temporary key (updates over older installs will fail)."
           fi
