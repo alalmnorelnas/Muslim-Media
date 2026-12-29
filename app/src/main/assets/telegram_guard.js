@@ -51,13 +51,24 @@
   }
 
   function isAuthenticationScreen() {
-    return !!document.querySelector(
+    if (document.querySelector(
       ".auth-pages,.auth-page,.authPages,.authPage,.page-auth,.auth-form,"
-        + ".auth-container,.qr-container,.qr-code,[data-testid='auth-page'],"
+        + ".auth-container,.auth-phone,.phone-input,.login-form,.login-page,"
+        + ".qr-container,.qr-code,.qr-canvas,.qr-login,[data-testid='auth-page'],"
+        + "[class*='auth' i],[class*='login' i],[class*='qr-login' i],"
         + "input[type='tel'],input[autocomplete='tel'],input[name='phone_number'],"
         + "form[action*='auth'],form[action*='login']"
-    ) || /(?:log ?in|sign ?in|phone number|رمز الدخول|رقم الهاتف)/i
-      .test(document.body && document.body.innerText || "");
+    )) {
+      return true;
+    }
+    const text = String(document.body && document.body.innerText || "").trim();
+    if (!text) return false;
+    if (/(?:log ?in|sign ?in|phone number|enter (?:your )?(?:phone|mobile)|scan qr|رمز الدخول|رقم الهاتف|ادخل رقم|أدخل رقم|تسجيل الدخول|مسح رمز|البقاء مسجل|continue with phone|log in by qr)/i
+      .test(text)) {
+      return true;
+    }
+    return !!(document.querySelector("canvas") && /(?:qrcode|qr-code|qr_code)/i
+      .test(document.querySelector("canvas").className || ""));
   }
 
   function getPeer() {

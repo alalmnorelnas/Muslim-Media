@@ -8,7 +8,7 @@ const guardScript = fs.readFileSync(
   path.join(__dirname, "../../main/assets/telegram_guard.js"), "utf8"
 );
 
-async function visibilityMessages(authenticationSelector) {
+async function visibilityMessages(authenticationSelector, bodyText = "") {
   const messages = [];
   const nativeBridge = {
     addEventListener() {},
@@ -17,7 +17,7 @@ async function visibilityMessages(authenticationSelector) {
     }
   };
   const document = {
-    body: { innerText: "" },
+    body: { innerText: bodyText },
     documentElement: { style: { setProperty() {} } },
     querySelector(selector) {
       return authenticationSelector && selector.includes(authenticationSelector) ? {} : null;
@@ -63,6 +63,11 @@ test("shows Telegram's phone authentication screen", async () => {
 
 test("shows Telegram's QR authentication screen", async () => {
   assert.deepEqual(await visibilityMessages(".qr-container"), [true, false]);
+});
+
+test("shows Telegram Web auth pages using login and phone selectors", async () => {
+  assert.deepEqual(await visibilityMessages(".login-form"), [true, false]);
+  assert.deepEqual(await visibilityMessages(null, "تسجيل الدخول برقم الهاتف"), [true, false]);
 });
 
 test("keeps an unrecognized Telegram screen blocked", async () => {
