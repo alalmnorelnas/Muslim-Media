@@ -50,6 +50,16 @@
     ];
   }
 
+  function isAuthenticationScreen() {
+    return !!document.querySelector(
+      ".auth-pages,.auth-page,.authPages,.authPage,.page-auth,.auth-form,"
+        + ".auth-container,.qr-container,.qr-code,[data-testid='auth-page'],"
+        + "input[type='tel'],input[autocomplete='tel'],input[name='phone_number'],"
+        + "form[action*='auth'],form[action*='login']"
+    ) || /(?:log ?in|sign ?in|phone number|رمز الدخول|رقم الهاتف)/i
+      .test(document.body && document.body.innerText || "");
+  }
+
   function getPeer() {
     const title = channelSelectors().map(selector => document.querySelector(selector))
       .find(node => node && (node.innerText || node.textContent).trim());
@@ -184,6 +194,16 @@
     }
     const peer = getPeer();
     if (!peer) {
+      if (isAuthenticationScreen()) {
+        if (checkingPeer) {
+          scanGeneration++;
+          checkingPeer = "";
+        }
+        blockedPeer = "";
+        visiblePeer = "authentication";
+        setHidden(false, "");
+        return;
+      }
       const home = document.querySelector(
         ".chatlist-container,.chat-list,#column-left,.folders-tabs,.sidebar-left"
       );
