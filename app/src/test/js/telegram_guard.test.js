@@ -79,11 +79,11 @@ test("keeps an unrecognized Telegram screen blocked", async () => {
   assert.deepEqual(await visibilityMessages(null, "", "/z/"), [true, true]);
 });
 
-test("shows Telegram root, K, or A login route while it has no peer", async () => {
-  assert.deepEqual(await visibilityMessages(null, "", "/"), [true, false]);
-  assert.deepEqual(await visibilityMessages(null, "", "/k/"), [true, false]);
-  assert.deepEqual(await visibilityMessages(null, "", "/a/"), [true, false]);
-  assert.deepEqual(await visibilityMessages(null, "", "/a/", "#/login"), [true, false]);
+test("keeps Telegram root, K, or A routes blocked until auth DOM is confirmed", async () => {
+  assert.deepEqual(await visibilityMessages(null, "", "/"), [true, true]);
+  assert.deepEqual(await visibilityMessages(null, "", "/k/"), [true, true]);
+  assert.deepEqual(await visibilityMessages(null, "", "/a/"), [true, true]);
+  assert.deepEqual(await visibilityMessages(null, "", "/a/", "#/login"), [true, true]);
 });
 
 test("keeps unidentified peer fragments blocked", async () => {

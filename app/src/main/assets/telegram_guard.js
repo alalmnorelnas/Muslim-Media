@@ -14,6 +14,7 @@
   let approvedSearch = "";
   let scanTimer = 0;
   let serial = 0;
+  let lastDiagnosticAt = 0;
   const nativeBridge = window.MuslimTelegramGateNative;
   if (nativeBridge && typeof nativeBridge.addEventListener === "function") {
     nativeBridge.addEventListener("message", event => {
@@ -37,6 +38,23 @@
       document.documentElement.style.setProperty("visibility", hidden ? "hidden" : "visible", "important");
     }
     sendNative("visibility", { visible: hidden, message: message || "" });
+  }
+
+  function sendDiagnostic(state) {
+    const now = Date.now ? Date.now() : 0;
+    if (now && now - lastDiagnosticAt < 60000) return;
+    lastDiagnosticAt = now;
+    sendNative("diagnostic", {
+      state,
+      url: location.href,
+      pathname: location.pathname,
+      hash: location.hash,
+      title: document.title || "",
+      readyState: document.readyState || "",
+      bodyLength: document.body ? (document.body.innerText || "").length : 0,
+      htmlLength: document.documentElement
+        ? ((document.documentElement.innerHTML || "").length) : 0
+    });
   }
 
   function channelSelectors() {
@@ -214,6 +232,7 @@
         }
         blockedPeer = "";
         visiblePeer = "authentication";
+        sendDiagnostic("auth-screen");
         setHidden(false, "");
         return;
       }
@@ -230,7 +249,8 @@
         }
         blockedPeer = "";
         visiblePeer = "telegram-variant-loading";
-        setHidden(false, "");
+        sendDiagnostic("login-route-loading");
+        setHidden(true, "جارٍ التحقق من شاشة تسجيل الدخول...");
         return;
       }
       const home = document.querySelector(
@@ -240,6 +260,7 @@
         ".topbar,.chat-info-container,.messages-container,.messages-list,.bubbles,.bubbles-inner,.MessageList"
       );
       const state = home && !conversation ? "home" : "unknown";
+      if (state === "unknown") sendDiagnostic("blank-or-unknown-dom");
       if (visiblePeer === state && !checkingPeer) return;
       if (checkingPeer) {
         scanGeneration++;

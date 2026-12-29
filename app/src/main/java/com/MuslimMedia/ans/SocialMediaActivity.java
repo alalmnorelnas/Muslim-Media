@@ -197,6 +197,7 @@ public class SocialMediaActivity extends AppCompatActivity {
 	private LinearLayout telegramGateOverlay;
 	private TextView telegramGateMessage;
 	private ProgressBar telegramGateProgress;
+	private View telegramDiagnosticsButton;
 	private LinearLayout linear13;
 	private LinearLayout linear14;
 	private ProgressBar progressbar1;
@@ -362,6 +363,7 @@ public class SocialMediaActivity extends AppCompatActivity {
 		telegramGateOverlay = findViewById(R.id.telegram_gate_overlay);
 		telegramGateMessage = findViewById(R.id.telegram_gate_message);
 		telegramGateProgress = findViewById(R.id.telegram_gate_progress);
+		telegramDiagnosticsButton = findViewById(R.id.telegram_diagnostics_button);
 		linear13 = findViewById(R.id.linear13);
 		linear14 = findViewById(R.id.linear14);
 		progressbar1 = findViewById(R.id.progressbar1);
@@ -406,6 +408,7 @@ public class SocialMediaActivity extends AppCompatActivity {
 				telegramGateOverlay.setVisibility(View.GONE);
 			}
 		});
+		telegramDiagnosticsButton.setOnClickListener(view -> telegramGuard.openDiagnosticReport());
 		telegramGuard.installBridge();
 		Facebook = findViewById(R.id.Facebook);
 		Facebook.getSettings().setJavaScriptEnabled(true);
@@ -1230,6 +1233,39 @@ public class SocialMediaActivity extends AppCompatActivity {
 				WebResourceResponse telegramResponse = telegramGuard.interceptNavigation(view, request);
 				if (telegramResponse != null) return telegramResponse;
 				return mahjoobImageInterceptor == null ? null : mahjoobImageInterceptor.intercept(view, request);
+			}
+
+			@Override
+			public void onReceivedError(WebView view, WebResourceRequest request,
+					WebResourceError error) {
+				if (request != null && request.isForMainFrame()) {
+					telegramGuard.recordWebViewError("onReceivedError",
+							"URL=" + request.getUrl()
+									+ "\nCode=" + error.getErrorCode()
+									+ "\nDescription=" + error.getDescription());
+					telegramGuard.navigationStarted();
+				}
+				super.onReceivedError(view, request, error);
+			}
+
+			@Override
+			public void onReceivedHttpError(WebView view, WebResourceRequest request,
+					WebResourceResponse errorResponse) {
+				if (request != null && request.isForMainFrame()) {
+					telegramGuard.recordWebViewError("onReceivedHttpError",
+							"URL=" + request.getUrl()
+									+ "\nStatus=" + errorResponse.getStatusCode()
+									+ "\nReason=" + errorResponse.getReasonPhrase());
+				}
+				super.onReceivedHttpError(view, request, errorResponse);
+			}
+
+			@Override
+			public boolean onRenderProcessGone(WebView view,
+					RenderProcessGoneDetail detail) {
+				telegramGuard.recordWebViewError("onRenderProcessGone",
+						"DidCrash=" + detail.didCrash());
+				return true;
 			}
 
 			@Override

@@ -307,6 +307,63 @@ public final class CrashReporter {
         return txt;
     }
 
+    /**
+     * يحفظ تقرير تشخيصي للمستخدم والبرمجة دون اعتباره crash.
+     * يستخدم نفس شاشة التقارير المدعومة بالثيم ونسخ/مشاركة/إرسال ملف.
+     */
+    public static File reportDiagnostic(Context context, String title, String kind,
+            String details, String hint) {
+        final Context appContext = context.getApplicationContext() != null
+                ? context.getApplicationContext() : context;
+        long now = System.currentTimeMillis();
+        File dir = reportsDir(appContext);
+        dir.mkdirs();
+        File txt = newReportFile(dir, "diagnostic", now);
+        Info info = new Info();
+        info.fatal = false;
+        info.where = kind;
+        info.timeMs = now;
+        info.time = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(new Date(now));
+        info.screen = currentScreen;
+        info.thread = describeThread(Thread.currentThread());
+        info.title = title;
+        info.kind = kind;
+        info.location = "تشخيص حالة التطبيق (عدم ظهور واجهة Telegram)";
+        info.rootCause = details.length() > 2000 ? details.substring(0, 2000) : details;
+        info.hint = hint == null || hint.isEmpty()
+                ? "أرسل التقرير كاملًا للمطوّر؛ لا توجد تخمينات مطلوبة." : hint;
+        breadcrumb("تشخيص: " + title);
+        try {
+            StringBuilder sb = new StringBuilder(16 * 1024);
+            sb.append("## الملخص\n");
+            sb.append("الحالة: تشخيص تشغيلي، التطبيق ما زال يعمل\n");
+            sb.append("الحدث: ").append(title).append('\n');
+            sb.append("نوع التشخيص: ").append(kind).append('\n');
+            sb.append("الشاشة: ").append(info.screen).append('\n');
+            sb.append("الوقت: ").append(info.time).append('\n');
+            sb.append("التشخيص المقترح: ").append(info.hint).append("\n\n");
+            sb.append("## تفاصيل الحالة\n").append(details).append("\n\n");
+            appendEnvironment(sb, appContext);
+            sb.append("## آخر الأحداث\n");
+            synchronized (BREADCRUMBS) {
+                if (BREADCRUMBS.isEmpty()) {
+                    sb.append("(لا أحداث)\n");
+                } else {
+                    for (String line : BREADCRUMBS) {
+                        sb.append(line).append('\n');
+                    }
+                }
+            }
+            sb.append('\n').append("## Logcat\n").append(captureLogcat());
+            writeText(txt, sb.toString());
+            writeText(infoFile(txt), info.toJson().toString());
+        } catch (Throwable ignored) {
+            // يبقى الملف إن نجح الكتابة الجزئية.
+        }
+        trim(dir);
+        return txt;
+    }
+
     // ------------------------------------------------------------------ التحليل
     private static Info analyze(Throwable error, Thread thread, boolean fatal, String where, long now) {
         Info info = new Info();
@@ -949,7 +1006,8 @@ public final class CrashReporter {
     /** كل التقارير من الأحدث إلى الأقدم. */
     public static List<File> listReports(Context context) {
         File[] files = reportsDir(context).listFiles((directory, name) -> name.endsWith(".txt")
-                && (name.startsWith("crash-") || name.startsWith("handled-") || name.startsWith("exit-")));
+                && (name.startsWith("crash-") || name.startsWith("handled-")
+                    || name.startsWith("exit-") || name.startsWith("diagnostic-")));
         List<File> list = new ArrayList<>();
         if (files != null) {
             Collections.addAll(list, files);

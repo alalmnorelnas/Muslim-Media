@@ -1,6 +1,7 @@
 package com.MuslimMedia.ans.mahjoob;
 
 import android.content.Context;
+import android.content.Intent;
 import android.content.SharedPreferences;
 import android.net.Uri;
 import android.os.Handler;
@@ -15,6 +16,8 @@ import android.widget.Toast;
 
 import com.MuslimMedia.ans.R;
 import com.MuslimMedia.ans.BuildConfig;
+import com.MuslimMedia.ans.crash.CrashReporter;
+import com.MuslimMedia.ans.crash.CrashActivity;
 import com.google.gson.Gson;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
@@ -77,6 +80,9 @@ public final class TelegramGuard {
 			.build();
 	private final Object tokenLock = new Object();
 	private volatile boolean bridgeAvailable;
+	private volatile long lastBlankDiagnosticAt;
+	private volatile int blankRecoveryAttempt;
+	private volatile String lastBlankUrl = "";
 
 	public TelegramGuard(Context context, WebView telegramWebView, Listener listener) {
 		this.context = context.getApplicationContext();
@@ -131,6 +137,9 @@ public final class TelegramGuard {
 	}
 
 	public void navigationStarted() {
+		blankRecoveryAttempt = 0;
+		lastBlankUrl = "";
+		CrashReporter.breadcrumb("Telegram: navigation started");
 		notifyBlocked(context.getString(R.string.telegram_gate_checking));
 	}
 
@@ -157,6 +166,33 @@ public final class TelegramGuard {
 		}
 	}
 
+	public void openDiagnosticReport() {
+		telegramWebView.evaluateJavascript(
+				"(function(){return JSON.stringify({title:document.title||'',"
+				+ "readyState:document.readyState||'',"
+				+ "bodyLength:document.body?(document.body.innerText||'').length:0,"
+				+ "htmlLength:document.documentElement?document.documentElement.innerHTML.length:0,"
+				+ "auth:!!document.querySelector('.auth-pages,.auth-page,.login-form,.phone-input,"
+				+ ".qr-container,input[type=\\\"tel\\\"]'),"
+				+ "conversation:!!document.querySelector('.topbar,.chat-info-container,"
+				+ ".messages-container,.messages-list,.bubbles')});})()",
+				value -> {
+					String snapshot = value == null ? "{}" : value;
+					String url = safeTelegramUrl(telegramWebView.getUrl());
+					java.io.File report = CrashReporter.reportDiagnostic(context,
+							"تقرير تشخيص Telegram طلبه المستخدم",
+							"تشخيص Telegram/WebView",
+							"URL=" + url + "\nSnapshot=" + snapshot
+									+ "\nBridge=" + bridgeAvailable
+									+ "\nRecoveryAttempt=" + blankRecoveryAttempt,
+							"انسخ التقرير أو شاركه كاملًا. لا يحتوي على كلمة المرور.");
+					Intent intent = new Intent(context, CrashActivity.class)
+							.putExtra(CrashReporter.EXTRA_REPORT_PATH, report.getAbsolutePath())
+							.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+					context.startActivity(intent);
+				});
+	}
+
 	public void probeAuthenticationFallback() {
 		String probe = "(function(){"
 				+ "var path=(location.pathname||'').toLowerCase();"
@@ -172,6 +208,8 @@ public final class TelegramGuard {
 				+ ".auth-container,.auth-phone,.phone-input,.login-form,.login-page,"
 				+ ".qr-container,.qr-code,.qr-canvas,.qr-login,[data-testid='auth-page'],"
 				+ "[class*='auth' i],[class*='login' i],[class*='qr-login' i],"
+				+ ".auth-wrapper,.auth-form-wrapper,.login-wrapper,.phone-wrapper,"
+				+ "[data-testid*='login' i],[data-testid*='auth' i],"
 				+ "input[type='tel'],input[autocomplete='tel'],input[name='phone_number'],"
 				+ "form[action*='auth'],form[action*='login']\");"
 				+ "var body=String(document.body&&(document.body.innerText||'')||'').trim();"
@@ -186,19 +224,105 @@ public final class TelegramGuard {
 				+ "||hashLower.indexOf('#/login/')===0||hashLower.indexOf('#/auth/')===0"
 				+ "||hashLower.indexOf('#/qr/')===0||hashLower.indexOf('#/phone/')===0;"
 				+ "var allowed=!peer&&auth;"
-				+ "if(isLoginRoute&&loginHash&&!peer&&"
-				+ "!document.querySelector('.topbar,.chat-info-container,.messages-container,"
-				+ ".messages-list,.bubbles,.bubbles-inner,.MessageList')){allowed=true;}"
 				+ "if(allowed){"
 				+ "if(document.documentElement){document.documentElement.style.setProperty('visibility','visible','important');}"
-				+ "return 'allowed';"
-				+ "}return 'blocked';"
+				+ "return JSON.stringify({state:'auth',path:path,hash:hash,bodyLength:body.length,title:document.title||''});}"
+				+ "if(peer){return JSON.stringify({state:'peer',path:path,hash:hash,bodyLength:body.length,title:document.title||''});}"
+				+ "var state=isLoginRoute&&loginHash?'blank-login':'blank-unknown';"
+				+ "return JSON.stringify({state:state,path:path,hash:hash,bodyLength:body.length,"
+				+ "title:document.title||'',readyState:document.readyState||'',"
+				+ "htmlLength:document.documentElement?document.documentElement.innerHTML.length:0});"
 				+ "})()";
 		telegramWebView.evaluateJavascript(probe, value -> {
-			if ("\"allowed\"".equals(value)) {
-				mainHandler.post(() -> listener.onGateAllowed());
+			processFallbackProbe(value == null ? "{}" : value);
+		});
+	}
+
+	private void processFallbackProbe(String value) {
+		try {
+			String json = value;
+			if (json.length() >= 2 && json.startsWith("\"") && json.endsWith("\"")) {
+				json = JsonParser.parseString(json).getAsString();
+			}
+			JsonObject probe = JsonParser.parseString(json).getAsJsonObject();
+			String state = probe.has("state") ? probe.get("state").getAsString() : "blank-unparseable";
+			String snapshot = probe.toString();
+			if ("auth".equals(state)) {
+				blankRecoveryAttempt = 0;
+				lastBlankUrl = "";
+				recordDiagnostic("auth", snapshot,
+						"ظهرت شاشة مصادقة مؤكدة؛ سجّل DOM وURL للمقارنة.");
+				mainHandler.post(listener::onGateAllowed);
+				return;
+			}
+			if ("peer".equals(state)) {
+				blankRecoveryAttempt = 0;
+				lastBlankUrl = "";
+				CrashReporter.breadcrumb("Telegram: peer DOM detected");
+				return;
+			}
+			recordBlankDiagnostic(state, snapshot);
+			attemptBlankRecovery(state);
+		} catch (RuntimeException ignored) {
+			recordBlankDiagnostic("blank-unparseable", value);
+		}
+	}
+
+	private void attemptBlankRecovery(String state) {
+		String url = safeTelegramUrl(telegramWebView.getUrl());
+		if (blankRecoveryAttempt >= 2) {
+			recordDiagnostic(state, "URL=" + url + "\nRecovery attempts exhausted.",
+					"أُجريتا محاولتا استعادة فقط؛ أرسل تقرير التشخيص ولا تعمم إعادة تحميل إضافية.");
+			notifyBlocked("تعذّر عرض Telegram بعد محاولتي استعادة. أرسل تقرير التشخيص.");
+			return;
+		}
+		blankRecoveryAttempt++;
+		mainHandler.post(() -> {
+			if (blankRecoveryAttempt == 1) {
+				CrashReporter.breadcrumb("Telegram: blank recovery reload");
+				telegramWebView.reload();
+			} else {
+				String variant = url.contains("/k/")
+						? "https://web.telegram.org/a/"
+						: "https://web.telegram.org/k/";
+				CrashReporter.breadcrumb("Telegram: blank recovery switch variant=" + variant);
+				telegramWebView.loadUrl(variant);
 			}
 		});
+	}
+
+	private String safeTelegramUrl(String url) {
+		if (url == null) return "unknown";
+		try {
+			Uri uri = Uri.parse(url);
+			if (!"web.telegram.org".equalsIgnoreCase(uri.getHost())) return "unknown";
+			return "https://web.telegram.org" + (uri.getPath() == null ? "/" : uri.getPath());
+		} catch (RuntimeException ignored) {
+			return "unknown";
+		}
+	}
+
+	private void recordBlankDiagnostic(String state, String snapshot) {
+		recordDiagnostic(state, snapshot,
+				"الشاشة ظهرت فارغة أو كان DOM غير معروف؛ أرسل التقرير للمقارنة.");
+	}
+
+	public void recordDiagnostic(String state, String snapshot, String hint) {
+		long now = android.os.SystemClock.elapsedRealtime();
+		if (now - lastBlankDiagnosticAt < 60_000) return;
+		lastBlankDiagnosticAt = now;
+		String url = safeTelegramUrl(telegramWebView.getUrl());
+		String details = "الحالة=" + state + "\nURL=" + url + "\nSnapshot=" + snapshot
+				+ "\nBridge=" + bridgeAvailable
+				+ "\nRecoveryAttempt=" + blankRecoveryAttempt;
+		CrashReporter.reportDiagnostic(context, "Telegram Web لم يعرض واجهة معروفة",
+				"تشخيص Telegram/WebView", details, hint);
+	}
+
+	public void recordWebViewError(String kind, String details) {
+		CrashReporter.breadcrumb("Telegram WebView " + kind + ": " + details);
+		recordDiagnostic(kind, details,
+				"خطأ WebView؛ أرسل التفاصيل كاملة لتحديد السبب.");
 	}
 
 	public WebResourceResponse interceptNavigation(WebView view, WebResourceRequest request) {
@@ -257,6 +381,14 @@ public final class TelegramGuard {
 						? input.get("message").getAsString() : context.getString(R.string.telegram_gate_unavailable);
 				final String noticeText = text.length() > 180 ? text.substring(0, 180) : text;
 				mainHandler.post(() -> Toast.makeText(context, noticeText, Toast.LENGTH_LONG).show());
+				return;
+			}
+			if ("diagnostic".equals(type)) {
+				String state = input.has("state") ? input.get("state").getAsString() : "unknown";
+				String snapshot = input.toString();
+				CrashReporter.breadcrumb("Telegram diagnostic: " + state);
+				recordDiagnostic(state, snapshot,
+						"لقطة WebView من الصفحة التي ظهرت حالتها غير معروفة.");
 				return;
 			}
 			String operation = "search".equals(type) ? "search"

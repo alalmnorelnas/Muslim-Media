@@ -162,9 +162,12 @@ public final class CrashActivity extends AppCompatActivity implements Themed {
         }
         CrashReporter.Info info = CrashReporter.readInfo(report);
         if (info != null) {
-            headerTitle.setText(info.fatal ? "حدث خطأ وأُغلق التطبيق" : "خطأ تم التقاطه");
+            boolean diagnostic = info.kind != null && info.kind.startsWith("تشخيص");
+            headerTitle.setText(info.fatal ? "حدث خطأ وأُغلق التطبيق"
+                    : diagnostic ? "تقرير تشخيص ذكي" : "خطأ تم التقاطه");
             headerSub.setText(info.fatal
                     ? "حفظنا تقريرًا مفصّلًا. انسخه أو شاركه وأرسله للمطوّر."
+                    : diagnostic ? "تم تسجيل الحالة الحالية وبيانات التجربة للمساعدة في تحديد السبب."
                     : "التطبيق ما زال يعمل، لكن هذا الخطأ سُجّل للمراجعة.");
             tvErrTitle.setText(info.title);
             tvKind.setText(info.kind);
