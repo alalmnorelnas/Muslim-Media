@@ -8,7 +8,12 @@ const guardScript = fs.readFileSync(
   path.join(__dirname, "../../main/assets/telegram_guard.js"), "utf8"
 );
 
-async function visibilityMessages(authenticationSelector, bodyText = "", pathname = "/a/") {
+async function visibilityMessages(
+  authenticationSelector,
+  bodyText = "",
+  pathname = "/a/",
+  hash = ""
+) {
   const messages = [];
   const nativeBridge = {
     addEventListener() {},
@@ -37,7 +42,7 @@ async function visibilityMessages(authenticationSelector, bodyText = "", pathnam
     location: {
       pathname,
       search: "",
-      hash: "",
+      hash,
       hostname: "web.telegram.org",
       href: "https://web.telegram.org/a/"
     },
@@ -74,7 +79,14 @@ test("keeps an unrecognized Telegram screen blocked", async () => {
   assert.deepEqual(await visibilityMessages(null, "", "/z/"), [true, true]);
 });
 
-test("shows Telegram K or A login route while it has no peer", async () => {
+test("shows Telegram root, K, or A login route while it has no peer", async () => {
+  assert.deepEqual(await visibilityMessages(null, "", "/"), [true, false]);
   assert.deepEqual(await visibilityMessages(null, "", "/k/"), [true, false]);
   assert.deepEqual(await visibilityMessages(null, "", "/a/"), [true, false]);
+  assert.deepEqual(await visibilityMessages(null, "", "/a/", "#/login"), [true, false]);
+});
+
+test("keeps unidentified peer fragments blocked", async () => {
+  assert.deepEqual(await visibilityMessages(null, "", "/", "#@somechannel"), [true, true]);
+  assert.deepEqual(await visibilityMessages(null, "", "/a/", "#@somechannel"), [true, true]);
 });

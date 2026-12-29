@@ -217,8 +217,11 @@
       }
       const routePath = String(location.pathname || "").toLowerCase();
       const routeHash = String(location.hash || "");
-      const telegramVariantRoute = /^\/(a|k)\/?$/.test(routePath);
-      if (telegramVariantRoute && !routeHash) {
+      const hasLoginHash = !routeHash
+        || /^#\/?(login|auth|qr|phone)(?:[/?].*)?$/i.test(routeHash);
+      const telegramLoginRoute = (routePath === "/" || /^\/(a|k)\/?$/.test(routePath))
+        && hasLoginHash;
+      if (telegramLoginRoute && !search.query && !search.routeSearch) {
         if (checkingPeer) {
           scanGeneration++;
           checkingPeer = "";
