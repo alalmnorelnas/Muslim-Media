@@ -16,6 +16,27 @@ public class TelegramGuardPolicyTest {
 	}
 
 	@Test
+	public void recognizesFirstPartyTelegramStaticAssetsButNotLookalikes() {
+		assertTrue(TelegramGuardPolicy.isTelegramAssetHost("telegram.org"));
+		assertTrue(TelegramGuardPolicy.isTelegramAssetHost("assets.telegram.org"));
+		assertTrue(TelegramGuardPolicy.isTelegramAssetHost("telegram-cdn.org"));
+		assertFalse(TelegramGuardPolicy.isTelegramAssetHost("telegram.org.attacker.invalid"));
+		assertFalse(TelegramGuardPolicy.isTelegramAssetHost("attacker.invalid"));
+	}
+
+	@Test
+	public void onlyAllowsHttpsTelegramSubresourcesAndNeverMainFrame() {
+		assertTrue(TelegramGuardPolicy.canLoadTelegramSubresource(
+				"telegram.org", "https", false));
+		assertFalse(TelegramGuardPolicy.canLoadTelegramSubresource(
+				"telegram.org", "https", true));
+		assertFalse(TelegramGuardPolicy.canLoadTelegramSubresource(
+				"telegram.org", "http", false));
+		assertFalse(TelegramGuardPolicy.canLoadTelegramSubresource(
+				"attacker.invalid", "https", false));
+	}
+
+	@Test
 	public void mapsPublicInviteLinksToTelegramWebAndRejectsUnsupportedRoutes() {
 		assertEquals("https://web.telegram.org/a/#@channelname",
 				TelegramGuardPolicy.getTelegramWebUrl("https://t.me/channelname"));

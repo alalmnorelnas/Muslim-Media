@@ -83,6 +83,8 @@ public final class TelegramGuard {
 	private volatile long lastBlankDiagnosticAt;
 	private volatile int blankRecoveryAttempt;
 	private volatile long lastRecoveryActionAt;
+	private boolean recoveryProbeScheduled;
+	private Runnable recoveryProbeRetry;
 
 	public TelegramGuard(Context context, WebView telegramWebView, Listener listener) {
 		this.context = context.getApplicationContext();
@@ -144,6 +146,11 @@ public final class TelegramGuard {
 	public void resetBlankRecovery() {
 		blankRecoveryAttempt = 0;
 		lastRecoveryActionAt = 0;
+		if (recoveryProbeRetry != null) {
+			telegramWebView.removeCallbacks(recoveryProbeRetry);
+			recoveryProbeRetry = null;
+			recoveryProbeScheduled = false;
+		}
 		CrashReporter.breadcrumb("Telegram: recovery counter reset by new user navigation");
 	}
 
@@ -277,7 +284,20 @@ public final class TelegramGuard {
 	private void attemptBlankRecovery(String state) {
 		String url = safeTelegramUrl(telegramWebView.getUrl());
 		long now = android.os.SystemClock.elapsedRealtime();
-		if (lastRecoveryActionAt > 0 && now - lastRecoveryActionAt < 5_000) return;
+		long elapsedSinceRecovery = now - lastRecoveryActionAt;
+		if (lastRecoveryActionAt > 0 && elapsedSinceRecovery < 5_000) {
+			if (!recoveryProbeScheduled) {
+				recoveryProbeScheduled = true;
+				long retryDelay = 5_100 - elapsedSinceRecovery;
+				recoveryProbeRetry = () -> {
+					recoveryProbeScheduled = false;
+					recoveryProbeRetry = null;
+					probeAuthenticationFallback();
+				};
+				telegramWebView.postDelayed(recoveryProbeRetry, retryDelay);
+			}
+			return;
+		}
 		TelegramGuardPolicy.BlankPageRecovery recovery =
 				TelegramGuardPolicy.nextBlankPageRecovery(blankRecoveryAttempt);
 		if (recovery == TelegramGuardPolicy.BlankPageRecovery.STOP) {
@@ -340,7 +360,7 @@ public final class TelegramGuard {
 	}
 
 	public void recordResourceFailure(String kind, WebResourceRequest request, int code,
-			String description) {
+			String description, String mimeType) {
 		if (request == null || request.getUrl() == null) return;
 		Uri resource = request.getUrl();
 		String host = resource.getHost() == null ? "unknown" : resource.getHost();
@@ -348,11 +368,16 @@ public final class TelegramGuard {
 		String extension = "";
 		int dot = path.lastIndexOf('.');
 		if (dot >= 0 && path.length() - dot <= 8) extension = path.substring(dot).toLowerCase();
+		String safeDescription = description == null ? "" : description.replaceAll("https?://\\S+", "[url]");
 		String details = "Host=" + host + "\nResourceType=" + (extension.isEmpty() ? "unknown" : extension)
 				+ "\nMainFrame=" + request.isForMainFrame()
-				+ "\nCode=" + code + "\nDescription=" + description;
+				+ "\nMimeType=" + (mimeType == null ? "unknown" : mimeType)
+				+ "\nCode=" + code + "\nDescription=" + safeDescription;
 		CrashReporter.breadcrumb("Telegram resource failure " + kind + " host=" + host
-				+ " type=" + (extension.isEmpty() ? "unknown" : extension) + " code=" + code);
+				+ " type=" + (extension.isEmpty() ? "unknown" : extension)
+				+ " mainFrame=" + request.isForMainFrame()
+				+ " mime=" + (mimeType == null ? "unknown" : mimeType)
+				+ " code=" + code + " reason=" + safeDescription);
 		recordDiagnostic(kind, details, "تعذّر تحميل مورد Telegram. أرسل التقرير لمعرفة المضيف ونوع المورد.");
 	}
 
@@ -387,9 +412,8 @@ public final class TelegramGuard {
 				&& "https".equalsIgnoreCase(uri.getScheme())) {
 			return null;
 		}
-		if (view == telegramWebView && !request.isForMainFrame()
-				&& TelegramGuardPolicy.isTelegramAssetHost(uri.getHost())
-				&& "https".equalsIgnoreCase(uri.getScheme())) {
+		if (view == telegramWebView && TelegramGuardPolicy.canLoadTelegramSubresource(
+				uri.getHost(), uri.getScheme(), request.isForMainFrame())) {
 			return null;
 		}
 		String text = "<!doctype html><meta charset=utf-8><title>Telegram blocked</title>"

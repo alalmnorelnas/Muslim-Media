@@ -98,9 +98,14 @@ public final class TelegramGuardPolicy {
 			return false;
 		}
 		String normalized = host.toLowerCase(Locale.US);
-		return normalized.equals("telegram-cdn.org") || normalized.endsWith(".telegram-cdn.org")
+		return normalized.equals("telegram.org") || normalized.endsWith(".telegram.org")
+				|| normalized.equals("telegram-cdn.org") || normalized.endsWith(".telegram-cdn.org")
 				|| normalized.equals("cdn-telegram.org") || normalized.endsWith(".cdn-telegram.org")
 				|| normalized.equals("telesco.pe") || normalized.endsWith(".telesco.pe");
+	}
+
+	public static boolean canLoadTelegramSubresource(String host, String scheme, boolean mainFrame) {
+		return !mainFrame && "https".equalsIgnoreCase(scheme) && isTelegramAssetHost(host);
 	}
 
 	private static URI parse(String value) {

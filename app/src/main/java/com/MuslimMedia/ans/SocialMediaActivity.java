@@ -1474,7 +1474,7 @@ public class SocialMediaActivity extends AppCompatActivity {
 					WebResourceError error) {
 				if (request != null) {
 					telegramGuard.recordResourceFailure("onReceivedError", request,
-							error.getErrorCode(), error.getDescription().toString());
+							error.getErrorCode(), error.getDescription().toString(), "unknown");
 					if (request.isForMainFrame()) telegramGuard.navigationStarted();
 				}
 				super.onReceivedError(view, request, error);
@@ -1485,7 +1485,8 @@ public class SocialMediaActivity extends AppCompatActivity {
 					WebResourceResponse errorResponse) {
 				if (request != null) {
 					telegramGuard.recordResourceFailure("onReceivedHttpError", request,
-							errorResponse.getStatusCode(), errorResponse.getReasonPhrase());
+							errorResponse.getStatusCode(), errorResponse.getReasonPhrase(),
+							errorResponse.getMimeType());
 				}
 				super.onReceivedHttpError(view, request, errorResponse);
 			}
