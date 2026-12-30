@@ -99,6 +99,8 @@ public final class TelegramGuardPolicy {
 		}
 		String normalized = host.toLowerCase(Locale.US);
 		return normalized.equals("telegram.org") || normalized.endsWith(".telegram.org")
+				|| normalized.equals("t.me") || normalized.endsWith(".t.me")
+				|| normalized.equals("telegram.me") || normalized.endsWith(".telegram.me")
 				|| normalized.equals("telegram-cdn.org") || normalized.endsWith(".telegram-cdn.org")
 				|| normalized.equals("cdn-telegram.org") || normalized.endsWith(".cdn-telegram.org")
 				|| normalized.equals("telesco.pe") || normalized.endsWith(".telesco.pe");

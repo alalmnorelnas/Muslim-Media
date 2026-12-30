@@ -238,6 +238,26 @@
         setHidden(false, "");
         return;
       }
+      const home = document.querySelector(
+        ".chatlist-container,.chat-list,.chatlist,#column-left,.folders-tabs,.sidebar-left,"
+          + ".sidebar .chatlist-chat,[data-testid='chat-list']"
+      );
+      const conversation = document.querySelector(
+        ".chat-info-container,.messages-container,.messages-list,.bubbles,.bubbles-inner,.MessageList"
+      );
+      const state = home && !conversation ? "home" : "unknown";
+      if (state === "home") {
+        if (checkingPeer) {
+          scanGeneration++;
+          checkingPeer = "";
+        }
+        blockedPeer = "";
+        if (visiblePeer !== "home") {
+          visiblePeer = "home";
+          setHidden(false, "");
+        }
+        return;
+      }
       const routePath = String(location.pathname || "").toLowerCase();
       const routeHash = String(location.hash || "");
       const hasLoginHash = !routeHash
@@ -255,14 +275,7 @@
         setHidden(true, "جارٍ التحقق من شاشة تسجيل الدخول...");
         return;
       }
-      const home = document.querySelector(
-        ".chatlist-container,.chat-list,#column-left,.folders-tabs,.sidebar-left"
-      );
-      const conversation = document.querySelector(
-        ".topbar,.chat-info-container,.messages-container,.messages-list,.bubbles,.bubbles-inner,.MessageList"
-      );
-      const state = home && !conversation ? "home" : "unknown";
-      if (state === "unknown") sendDiagnostic("blank-or-unknown-dom");
+      sendDiagnostic("blank-or-unknown-dom");
       if (visiblePeer === state && !checkingPeer) return;
       if (checkingPeer) {
         scanGeneration++;

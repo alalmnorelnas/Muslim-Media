@@ -12,7 +12,9 @@ async function visibilityMessages(
   authenticationSelector,
   bodyText = "",
   pathname = "/a/",
-  hash = ""
+  hash = "",
+  homeSelector = "",
+  conversationSelector = ""
 ) {
   const messages = [];
   const nativeBridge = {
@@ -25,7 +27,9 @@ async function visibilityMessages(
     body: { innerText: bodyText },
     documentElement: { style: { setProperty() {} } },
     querySelector(selector) {
-      return authenticationSelector && selector.includes(authenticationSelector) ? {} : null;
+      return authenticationSelector && selector.includes(authenticationSelector)
+        || homeSelector && selector.includes(homeSelector)
+        || conversationSelector && selector.includes(conversationSelector) ? {} : null;
     },
     querySelectorAll() {
       return [];
@@ -84,6 +88,17 @@ test("keeps Telegram root, K, or A routes blocked until auth DOM is confirmed", 
   assert.deepEqual(await visibilityMessages(null, "", "/k/"), [true, true]);
   assert.deepEqual(await visibilityMessages(null, "", "/a/"), [true, true]);
   assert.deepEqual(await visibilityMessages(null, "", "/a/", "#/login"), [true, true]);
+});
+
+test("shows a verified authenticated chat list on the K route without an active conversation", async () => {
+  assert.deepEqual(await visibilityMessages(null, "", "/k/", "", ".chat-list"), [true, false]);
+  assert.deepEqual(await visibilityMessages(null, "", "/k/", "", "[data-testid='chat-list']"), [true, false]);
+});
+
+test("keeps a chat list blocked while an active conversation awaits channel review", async () => {
+  assert.deepEqual(await visibilityMessages(
+    null, "", "/k/", "", ".chat-list", ".messages-container"
+  ), [true, true]);
 });
 
 test("keeps unidentified peer fragments blocked", async () => {

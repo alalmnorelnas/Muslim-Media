@@ -19,6 +19,9 @@ public class TelegramGuardPolicyTest {
 	public void recognizesFirstPartyTelegramStaticAssetsButNotLookalikes() {
 		assertTrue(TelegramGuardPolicy.isTelegramAssetHost("telegram.org"));
 		assertTrue(TelegramGuardPolicy.isTelegramAssetHost("assets.telegram.org"));
+		assertTrue(TelegramGuardPolicy.isTelegramAssetHost("t.me"));
+		assertTrue(TelegramGuardPolicy.isTelegramAssetHost("telegram.me"));
+		assertTrue(TelegramGuardPolicy.isTelegramAssetHost("cdn.telegram.me"));
 		assertTrue(TelegramGuardPolicy.isTelegramAssetHost("telegram-cdn.org"));
 		assertFalse(TelegramGuardPolicy.isTelegramAssetHost("telegram.org.attacker.invalid"));
 		assertFalse(TelegramGuardPolicy.isTelegramAssetHost("attacker.invalid"));
@@ -28,8 +31,14 @@ public class TelegramGuardPolicyTest {
 	public void onlyAllowsHttpsTelegramSubresourcesAndNeverMainFrame() {
 		assertTrue(TelegramGuardPolicy.canLoadTelegramSubresource(
 				"telegram.org", "https", false));
+		assertTrue(TelegramGuardPolicy.canLoadTelegramSubresource(
+				"t.me", "https", false));
+		assertTrue(TelegramGuardPolicy.canLoadTelegramSubresource(
+				"telegram.me", "https", false));
 		assertFalse(TelegramGuardPolicy.canLoadTelegramSubresource(
 				"telegram.org", "https", true));
+		assertFalse(TelegramGuardPolicy.canLoadTelegramSubresource(
+				"t.me", "https", true));
 		assertFalse(TelegramGuardPolicy.canLoadTelegramSubresource(
 				"telegram.org", "http", false));
 		assertFalse(TelegramGuardPolicy.canLoadTelegramSubresource(
