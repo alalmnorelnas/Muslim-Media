@@ -1,6 +1,7 @@
 package com.MuslimMedia.ans;
 
-import android.net.Uri;
+import java.net.URI;
+import java.net.URISyntaxException;
 
 final class LinkRouter {
     enum Destination {
@@ -14,20 +15,13 @@ final class LinkRouter {
     }
 
     static boolean isSafeHttpUrl(String value) {
-        if (value == null || value.trim().isEmpty()) return false;
-        try {
-            Uri uri = Uri.parse(value.trim());
-            String scheme = uri.getScheme();
-            return ("http".equalsIgnoreCase(scheme) || "https".equalsIgnoreCase(scheme))
-                    && uri.getHost() != null;
-        } catch (Exception e) {
-            return false;
-        }
+        return hostForSafeHttpUrl(value) != null;
     }
 
     static Destination destinationFor(String value) {
-        if (!isSafeHttpUrl(value)) return Destination.BROWSER;
-        String host = Uri.parse(value).getHost().toLowerCase(java.util.Locale.ROOT);
+        String parsedHost = hostForSafeHttpUrl(value);
+        if (parsedHost == null) return Destination.BROWSER;
+        String host = parsedHost.toLowerCase(java.util.Locale.ROOT);
         if (host.startsWith("www.")) host = host.substring(4);
 
         if (host.equals("youtube.com") || host.endsWith(".youtube.com")
@@ -56,5 +50,19 @@ final class LinkRouter {
             return Destination.TELEGRAM;
         }
         return Destination.BROWSER;
+    }
+
+    private static String hostForSafeHttpUrl(String value) {
+        if (value == null || value.trim().isEmpty()) return null;
+        try {
+            URI uri = new URI(value.trim());
+            String scheme = uri.getScheme();
+            if (("http".equalsIgnoreCase(scheme) || "https".equalsIgnoreCase(scheme))
+                    && uri.getHost() != null) {
+                return uri.getHost();
+            }
+        } catch (URISyntaxException ignored) {
+        }
+        return null;
     }
 }
