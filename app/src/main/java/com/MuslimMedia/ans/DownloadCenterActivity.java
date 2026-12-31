@@ -82,11 +82,6 @@ public final class DownloadCenterActivity extends AppCompatActivity implements T
         return true;
     }
 
-    @Override
-    public void onThemeChanged() {
-        recreate();
-    }
-
     private void refresh() {
         Map<Long, DownloadCenterStore.Item> stored =
                 new HashMap<>();
