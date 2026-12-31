@@ -747,8 +747,10 @@
 					android:layout_width="50dp"
 					android:layout_height="50dp"
 					android:background="#673AB7"
-					android:src="@drawable/saph_2"
-					android:scaleType="fitXY" />
+					android:contentDescription="@string/open_tasbeeh"
+					android:padding="9dp"
+					android:src="@drawable/ic_tasbeeh_beads"
+					android:scaleType="centerInside" />
 				<ImageView
 					android:id="@+id/refresh"
 					android:layout_width="50dp"
@@ -841,4 +843,45 @@
 		android:layout_margin="16dp"
 		android:layout_gravity="right|bottom"
 		app:srcCompat="@drawable/ic_expand_less_white" />
+	<LinearLayout
+		android:id="@+id/telegram_gate_overlay"
+		android:layout_width="match_parent"
+		android:layout_height="match_parent"
+		android:background="#F5000000"
+		android:gravity="center"
+		android:orientation="vertical"
+		android:padding="24dp"
+		android:visibility="gone"
+		android:elevation="24dp">
+		<TextView
+			android:layout_width="wrap_content"
+			android:layout_height="wrap_content"
+			android:gravity="center"
+			android:text="@string/telegram_gate_title"
+			android:textColor="#FFFFFF"
+			android:textSize="22sp" />
+		<ProgressBar
+			android:id="@+id/telegram_gate_progress"
+			android:layout_width="wrap_content"
+			android:layout_height="wrap_content"
+			android:layout_marginTop="20dp" />
+		<TextView
+			android:id="@+id/telegram_gate_message"
+			android:layout_width="match_parent"
+			android:layout_height="wrap_content"
+			android:layout_marginTop="20dp"
+			android:gravity="center"
+			android:text="@string/telegram_gate_waiting"
+			android:textColor="#FFFFFF"
+			android:textSize="16sp" />
+		<com.google.android.material.button.MaterialButton
+			android:id="@+id/telegram_diagnostics_button"
+			style="@style/Widget.Material3.Button.TonalButton"
+			android:layout_width="wrap_content"
+			android:layout_height="wrap_content"
+			android:layout_marginTop="18dp"
+			android:text="تشخيص ومشاركة الحالة"
+			app:cornerRadius="18dp"
+			app:icon="@drawable/ic_sawn_share" />
+	</LinearLayout>
 </androidx.coordinatorlayout.widget.CoordinatorLayout>

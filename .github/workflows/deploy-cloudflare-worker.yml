@@ -1,0 +1,61 @@
+name: Deploy Telegram moderation Worker
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    name: Test and deploy Cloudflare Worker
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Test Worker
+        run: npm test --prefix cloudflare-worker
+
+      - name: Configure D1 database
+        env:
+          D1_DATABASE_ID: ${{ vars.CF_D1_DATABASE_ID }}
+        run: |
+          node --input-type=module <<'NODE'
+          import { readFile, writeFile } from "node:fs/promises";
+
+          const databaseId = process.env.D1_DATABASE_ID || "";
+          if (!/^[a-f0-9-]{36}$/i.test(databaseId)) {
+            throw new Error("Set the CF_D1_DATABASE_ID Actions variable to the D1 database ID.");
+          }
+          const path = "cloudflare-worker/wrangler.toml";
+          const config = await readFile(path, "utf8");
+          if (!config.includes("REPLACE_WITH_D1_DATABASE_ID")) {
+            throw new Error("The D1 database placeholder was not found in wrangler.toml.");
+          }
+          await writeFile(path, config.replace("REPLACE_WITH_D1_DATABASE_ID", databaseId));
+          NODE
+
+      - name: Deploy Worker and set runtime secrets
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          workingDirectory: cloudflare-worker
+          command: deploy
+          secrets: |
+            FIREBASE_PROJECT_ID
+            GEMINI_API_URL
+            GEMINI_API_KEY
+            RATE_LIMIT_HMAC_KEY
+        env:
+          FIREBASE_PROJECT_ID: ${{ secrets.FIREBASE_PROJECT_ID }}
+          GEMINI_API_URL: ${{ secrets.GEMINI_API_URL }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          RATE_LIMIT_HMAC_KEY: ${{ secrets.RATE_LIMIT_HMAC_KEY }}

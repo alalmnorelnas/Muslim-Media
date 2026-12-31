@@ -15,6 +15,7 @@ import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.MuslimMedia.ans.R;
+import com.MuslimMedia.ans.mahjoob.MahjoobThumbnailFilter;
 import com.MuslimMedia.ans.ui.AppTheme;
 import com.MuslimMedia.ans.ui.ThemeManager;
 import com.bumptech.glide.Glide;
@@ -136,7 +137,15 @@ final class SawnAdapters {
             h.meta.setText(views.isEmpty() ? uploader : uploader + " · " + views);
             h.duration.setText(formatDuration(item.getDurationSeconds()));
             h.avatar.setText(firstLetter(uploader));
-            Glide.with(h.thumb).load(item.getThumbnailUrl()).centerCrop().into(h.thumb);
+            if (MahjoobThumbnailFilter.isEnabled(h.thumb.getContext())) {
+                Glide.with(h.thumb)
+                        .load(item.getThumbnailUrl())
+                        .transform(new MahjoobThumbnailFilter(h.thumb.getContext(), item.getThumbnailUrl()))
+                        .centerCrop()
+                        .into(h.thumb);
+            } else {
+                Glide.with(h.thumb).load(item.getThumbnailUrl()).centerCrop().into(h.thumb);
+            }
 
             boolean playing = item.getUrl() != null && item.getUrl().equals(playingUrl);
             h.playingBadge.setVisibility(playing ? View.VISIBLE : View.GONE);

@@ -58,9 +58,12 @@ import com.google.android.material.floatingactionbutton.FloatingActionButton;
 import com.google.gson.Gson;
 import com.google.gson.reflect.TypeToken;
 import com.MuslimMedia.ans.mahjoob.MahjoobManager;
+import com.MuslimMedia.ans.mahjoob.TelegramGuard;
 import com.MuslimMedia.ans.mahjoob.MahjoobImageInterceptor;
 import com.MuslimMedia.ans.mahjoob.MahjoobSettings;
 import com.MuslimMedia.ans.mahjoob.MahjoobVideoBridge;
+import com.MuslimMedia.ans.ui.AppTheme;
+import com.MuslimMedia.ans.ui.ThemeManager;
 import java.io.*;
 import java.text.*;
 import java.text.SimpleDateFormat;
@@ -112,7 +115,6 @@ public class SocialMediaActivity extends AppCompatActivity {
 	private double fb = 0;
 	private double inst = 0;
 	private double twit = 0;
-	private double imooo = 0;
 	private double wtst = 0;
 	
 	private ArrayList<HashMap<String, Object>> contacts = new ArrayList<>();
@@ -191,6 +193,11 @@ public class SocialMediaActivity extends AppCompatActivity {
 	private volatile MahjoobImageInterceptor mahjoobImageInterceptor;
 	private MahjoobManager.Listener mahjoobStateListener;
 	private MahjoobVideoBridge mahjoobVideoBridge;
+	private TelegramGuard telegramGuard;
+	private LinearLayout telegramGateOverlay;
+	private TextView telegramGateMessage;
+	private ProgressBar telegramGateProgress;
+	private View telegramDiagnosticsButton;
 	private LinearLayout linear13;
 	private LinearLayout linear14;
 	private ProgressBar progressbar1;
@@ -251,12 +258,15 @@ public class SocialMediaActivity extends AppCompatActivity {
 	private SharedPreferences imo_clic;
 	private Intent go_to_sbha = new Intent();
 	private final ArrayList<BroadcastReceiver> downloadReceivers = new ArrayList<>();
+	private final ThemeManager.Listener fabThemeListener = this::applyFabTheme;
 	
 	@Override
 	protected void onCreate(Bundle _savedInstanceState) {
 		super.onCreate(_savedInstanceState);
 		setContentView(R.layout.social_media);
 		initialize(_savedInstanceState);
+		ThemeManager.get(this).addListener(fabThemeListener);
+		applyFabTheme();
 		AmiriFont.applyToActivity(this);
 		
 		if (Build.VERSION.SDK_INT <= Build.VERSION_CODES.S_V2
@@ -350,6 +360,10 @@ public class SocialMediaActivity extends AppCompatActivity {
 		mahjoobStrictSwitch = findViewById(R.id.mahjoob_strict_switch);
 		mahjoobLicensesButton = findViewById(R.id.mahjoob_licenses_button);
 		mahjoobStatus = findViewById(R.id.mahjoob_status);
+		telegramGateOverlay = findViewById(R.id.telegram_gate_overlay);
+		telegramGateMessage = findViewById(R.id.telegram_gate_message);
+		telegramGateProgress = findViewById(R.id.telegram_gate_progress);
+		telegramDiagnosticsButton = findViewById(R.id.telegram_diagnostics_button);
 		linear13 = findViewById(R.id.linear13);
 		linear14 = findViewById(R.id.linear14);
 		progressbar1 = findViewById(R.id.progressbar1);
@@ -379,6 +393,23 @@ public class SocialMediaActivity extends AppCompatActivity {
 		imoo = findViewById(R.id.imoo);
 		imoo.getSettings().setJavaScriptEnabled(true);
 		imoo.getSettings().setSupportZoom(true);
+		telegramGuard = new TelegramGuard(this, imoo, new TelegramGuard.Listener() {
+			@Override
+			public void onGateBlocked(String message) {
+				telegramGateMessage.setText(message);
+				telegramGateProgress.setVisibility(message.equals(getString(R.string.telegram_gate_checking))
+						? View.VISIBLE : View.GONE);
+				telegramGateOverlay.setVisibility(View.VISIBLE);
+			}
+
+			@Override
+			public void onGateAllowed() {
+				telegramGateProgress.setVisibility(View.GONE);
+				telegramGateOverlay.setVisibility(View.GONE);
+			}
+		});
+		telegramDiagnosticsButton.setOnClickListener(view -> telegramGuard.openDiagnosticReport());
+		telegramGuard.installBridge();
 		Facebook = findViewById(R.id.Facebook);
 		Facebook.getSettings().setJavaScriptEnabled(true);
 		Facebook.getSettings().setSupportZoom(true);
@@ -710,142 +741,22 @@ public class SocialMediaActivity extends AppCompatActivity {
 			}
 		});
 		
-		imo.setOnClickListener(new View.OnClickListener() {
-			@Override
-			public void onClick(View _view) {
-				if (imo_click == 0) {
-					showImage.setTitle("تأكيد");
-					showImage.setMessage("يُفضل تفعيل عرض الصور أثناء استخدام تطبيق التليجرام لأول مرة  ، \nلتستطيع عرض QR ويعمل التطبيق بشكل جيد \nهل تود الإستمرار بوضع عرض الصور ؟");
-					showImage.setPositiveButton("نعم ", new DialogInterface.OnClickListener() {
-						@Override
-						public void onClick(DialogInterface _dialog, int _which) {
-							mainlist.setVisibility(View.GONE);
-							in_app_browser.setVisibility(View.GONE);
-							safhaweb.setVisibility(View.VISIBLE);
-							Facebook.setVisibility(View.GONE);
-							Youtube.setVisibility(View.GONE);
-							insta.setVisibility(View.GONE);
-							twitt.setVisibility(View.GONE);
-							whats.setVisibility(View.GONE);
-							imoo.setVisibility(View.VISIBLE);
-							imoo.getSettings().setJavaScriptEnabled(true);
-							    
-							   
-							imoo.getSettings().setLoadsImagesAutomatically(true);
-							 imoo.getSettings().setLoadWithOverviewMode(true);
-							    imoo.getSettings().setUseWideViewPort(true);
-							    imoo.getSettings().setDomStorageEnabled(true);
-							    imoo.getSettings().setBuiltInZoomControls(true);
-							
-							    imoo.loadUrl("https://web.telegram.org/");
-							
-							    String userAgent = imoo.getSettings().getUserAgentString();
-							
-							    try {
-								        String androidString = imoo.getSettings().getUserAgentString().
-								                substring(userAgent.indexOf("("),userAgent.indexOf(")")+ 1);
-								
-								        userAgent = imoo.getSettings().getUserAgentString().replace(androidString,"X11; Linux x86_64");
-								
-								    }catch (Exception e){
-								        e.printStackTrace();
-								    }
-							
-							    imoo.getSettings().setUserAgentString(userAgent);
-							    imoo.reload();
-							SketchwareUtil.showMessage(getApplicationContext(), "يمكنك تعطيل ظهور الصور باختيارك لا   .");
-						}
-					});
-					showImage.setNegativeButton("لا", new DialogInterface.OnClickListener() {
-						@Override
-						public void onClick(DialogInterface _dialog, int _which) {
-							mainlist.setVisibility(View.GONE);
-							in_app_browser.setVisibility(View.GONE);
-							safhaweb.setVisibility(View.VISIBLE);
-							Facebook.setVisibility(View.GONE);
-							Youtube.setVisibility(View.GONE);
-							insta.setVisibility(View.GONE);
-							twitt.setVisibility(View.GONE);
-							whats.setVisibility(View.GONE);
-							imoo.setVisibility(View.VISIBLE);
-							imoo.getSettings().setJavaScriptEnabled(true);
-							    
-							   
-							imoo.getSettings().setLoadsImagesAutomatically(false);
-							 imoo.getSettings().setLoadWithOverviewMode(true);
-							    imoo.getSettings().setUseWideViewPort(true);
-							    imoo.getSettings().setDomStorageEnabled(true);
-							    imoo.getSettings().setBuiltInZoomControls(true);
-							
-							    imoo.loadUrl("https://web.telegram.org/");
-							
-							    String userAgent = imoo.getSettings().getUserAgentString();
-							
-							    try {
-								        String androidString = imoo.getSettings().getUserAgentString().
-								                substring(userAgent.indexOf("("),userAgent.indexOf(")")+ 1);
-								
-								        userAgent = imoo.getSettings().getUserAgentString().replace(androidString,"X11; Linux x86_64");
-								
-								    }catch (Exception e){
-								        e.printStackTrace();
-								    }
-							
-							    imoo.getSettings().setUserAgentString(userAgent);
-							    imoo.reload();
-							SketchwareUtil.showMessage(getApplicationContext(), "يمكنك تعطيل ظهور الصور باختيارك لا   .");
-						}
-					});
-					showImage.create().show();
-					imo_click++;
-				}
-				else {
-					if (imooo > 0) {
-						mainlist.setVisibility(View.GONE);
-						in_app_browser.setVisibility(View.GONE);
-						safhaweb.setVisibility(View.VISIBLE);
-						Facebook.setVisibility(View.GONE);
-						Youtube.setVisibility(View.GONE);
-						insta.setVisibility(View.GONE);
-						twitt.setVisibility(View.GONE);
-						whats.setVisibility(View.GONE);
-						imoo.setVisibility(View.VISIBLE);
-					}
-					else {
-						mainlist.setVisibility(View.GONE);
-						in_app_browser.setVisibility(View.GONE);
-						safhaweb.setVisibility(View.VISIBLE);
-						Facebook.setVisibility(View.GONE);
-						Youtube.setVisibility(View.GONE);
-						insta.setVisibility(View.GONE);
-						twitt.setVisibility(View.GONE);
-						whats.setVisibility(View.GONE);
-						imoo.setVisibility(View.VISIBLE);
-						imoo.getSettings().setJavaScriptEnabled(true);
-						 imoo.getSettings().setLoadWithOverviewMode(true);
-						    imoo.getSettings().setUseWideViewPort(true);
-						    imoo.getSettings().setDomStorageEnabled(true);
-						    imoo.getSettings().setBuiltInZoomControls(true);
-						
-						    imoo.loadUrl("https://web.telegram.org/");
-						
-						    String userAgent = imoo.getSettings().getUserAgentString();
-						
-						    try {
-							        String androidString = imoo.getSettings().getUserAgentString().
-							                substring(userAgent.indexOf("("),userAgent.indexOf(")")+ 1);
-							
-							        userAgent = imoo.getSettings().getUserAgentString().replace(androidString,"X11; Linux x86_64");
-							
-							    }catch (Exception e){
-							        e.printStackTrace();
-							    }
-						
-						    imoo.getSettings().setUserAgentString(userAgent);
-						    imoo.reload();
-						imooo++;
-					}
-				}
+		imo.setOnClickListener(_view -> {
+			if (imo_click == 0) {
+				showImage.setTitle("تأكيد");
+				showImage.setMessage("يُفضل تفعيل عرض الصور أثناء استخدام Telegram لأول مرة لعرض رمز QR. يمكنك إبقاء الصور معطلة.");
+				showImage.setPositiveButton("نعم", (dialog, which) -> {
+					imoo.getSettings().setLoadsImagesAutomatically(true);
+					openTelegramWeb(null);
+				});
+				showImage.setNegativeButton("لا", (dialog, which) -> {
+					imoo.getSettings().setLoadsImagesAutomatically(false);
+					openTelegramWeb(null);
+				});
+				showImage.create().show();
+				imo_click++;
+			} else {
+				openTelegramWeb(null);
 			}
 		});
 		
@@ -1319,6 +1230,8 @@ public class SocialMediaActivity extends AppCompatActivity {
 		webview1.setWebViewClient(new WebViewClient() {
 			@Override
 			public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
+				WebResourceResponse telegramResponse = telegramGuard.interceptNavigation(view, request);
+				if (telegramResponse != null) return telegramResponse;
 				return mahjoobImageInterceptor == null ? null : mahjoobImageInterceptor.intercept(view, request);
 			}
 
@@ -1364,6 +1277,8 @@ public class SocialMediaActivity extends AppCompatActivity {
 		Youtube.setWebViewClient(new WebViewClient() {
 			@Override
 			public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
+				WebResourceResponse telegramResponse = telegramGuard.interceptNavigation(view, request);
+				if (telegramResponse != null) return telegramResponse;
 				return mahjoobImageInterceptor == null ? null : mahjoobImageInterceptor.intercept(view, request);
 			}
 
@@ -1406,6 +1321,8 @@ public class SocialMediaActivity extends AppCompatActivity {
 		insta.setWebViewClient(new WebViewClient() {
 			@Override
 			public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
+				WebResourceResponse telegramResponse = telegramGuard.interceptNavigation(view, request);
+				if (telegramResponse != null) return telegramResponse;
 				return mahjoobImageInterceptor == null ? null : mahjoobImageInterceptor.intercept(view, request);
 			}
 
@@ -1448,6 +1365,8 @@ public class SocialMediaActivity extends AppCompatActivity {
 		twitt.setWebViewClient(new WebViewClient() {
 			@Override
 			public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
+				WebResourceResponse telegramResponse = telegramGuard.interceptNavigation(view, request);
+				if (telegramResponse != null) return telegramResponse;
 				return mahjoobImageInterceptor == null ? null : mahjoobImageInterceptor.intercept(view, request);
 			}
 
@@ -1490,6 +1409,8 @@ public class SocialMediaActivity extends AppCompatActivity {
 		whats.setWebViewClient(new WebViewClient() {
 			@Override
 			public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
+				WebResourceResponse telegramResponse = telegramGuard.interceptNavigation(view, request);
+				if (telegramResponse != null) return telegramResponse;
 				return mahjoobImageInterceptor == null ? null : mahjoobImageInterceptor.intercept(view, request);
 			}
 
@@ -1531,24 +1452,57 @@ public class SocialMediaActivity extends AppCompatActivity {
 		
 		imoo.setWebViewClient(new WebViewClient() {
 			@Override
+			public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+				Uri uri = request.getUrl();
+				boolean allowed = "https".equalsIgnoreCase(uri.getScheme())
+						&& "web.telegram.org".equalsIgnoreCase(uri.getHost());
+				if (!allowed) {
+					telegramGuard.navigationStarted();
+				}
+				return !allowed;
+			}
+
+			@Override
 			public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
+				WebResourceResponse telegramResponse = telegramGuard.interceptNavigation(view, request);
+				if (telegramResponse != null) return telegramResponse;
 				return mahjoobImageInterceptor == null ? null : mahjoobImageInterceptor.intercept(view, request);
+			}
+
+			@Override
+			public void onReceivedError(WebView view, WebResourceRequest request,
+					WebResourceError error) {
+				if (request != null) {
+					telegramGuard.recordResourceFailure("onReceivedError", request,
+							error.getErrorCode(), error.getDescription().toString(), "unknown");
+					if (request.isForMainFrame()) telegramGuard.navigationStarted();
+				}
+				super.onReceivedError(view, request, error);
+			}
+
+			@Override
+			public void onReceivedHttpError(WebView view, WebResourceRequest request,
+					WebResourceResponse errorResponse) {
+				if (request != null) {
+					telegramGuard.recordResourceFailure("onReceivedHttpError", request,
+							errorResponse.getStatusCode(), errorResponse.getReasonPhrase(),
+							errorResponse.getMimeType());
+				}
+				super.onReceivedHttpError(view, request, errorResponse);
+			}
+
+			@Override
+			public boolean onRenderProcessGone(WebView view,
+					RenderProcessGoneDetail detail) {
+				telegramGuard.recordWebViewError("onRenderProcessGone",
+						"DidCrash=" + detail.didCrash());
+				return true;
 			}
 
 			@Override
 			public void onPageStarted(WebView _param1, String _param2, Bitmap _param3) {
 				final String _url = _param2;
-				if (_url.contains("https://web.telegram.org/")) {
-					
-				}
-				else {
-					imoo.stopLoading();
-					imoo.goBack();
-					safhaweb.setVisibility(View.GONE);
-					mainlist.setVisibility(View.GONE);
-					in_app_browser.setVisibility(View.VISIBLE);
-					edittext3.setText(_url);
-				}
+				telegramGuard.navigationStarted();
 				super.onPageStarted(_param1, _param2, _param3);
 			}
 			
@@ -1556,16 +1510,11 @@ public class SocialMediaActivity extends AppCompatActivity {
 			public void onPageFinished(WebView _param1, String _param2) {
 				final String _url = _param2;
 				applyBlur(_param1);
-				if (_url.contains("https://web.telegram.org/")) {
-					
-				}
-				else {
-					imoo.stopLoading();
-					imoo.goBack();
-					safhaweb.setVisibility(View.GONE);
-					mainlist.setVisibility(View.GONE);
-					in_app_browser.setVisibility(View.VISIBLE);
-					edittext3.setText(_url);
+				if (_url.startsWith("https://web.telegram.org/")) {
+					telegramGuard.injectScript();
+					_param1.postDelayed(telegramGuard::probeAuthenticationFallback, 2500);
+				} else {
+					telegramGuard.navigationStarted();
 				}
 				super.onPageFinished(_param1, _param2);
 			}
@@ -1574,6 +1523,8 @@ public class SocialMediaActivity extends AppCompatActivity {
 		Facebook.setWebViewClient(new WebViewClient() {
 			@Override
 			public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
+				WebResourceResponse telegramResponse = telegramGuard.interceptNavigation(view, request);
+				if (telegramResponse != null) return telegramResponse;
 				return mahjoobImageInterceptor == null ? null : mahjoobImageInterceptor.intercept(view, request);
 			}
 
@@ -2111,7 +2062,11 @@ public class SocialMediaActivity extends AppCompatActivity {
 	
 	@Override
 	public void onDestroy() {
+		ThemeManager.get(this).removeListener(fabThemeListener);
 		mahjoobStateListener = null;
+		if (telegramGuard != null) {
+			telegramGuard.close();
+		}
 		closeMahjoobVideoBridge();
 		unregisterDownloadReceivers();
 		super.onDestroy();
@@ -2768,6 +2723,16 @@ public class SocialMediaActivity extends AppCompatActivity {
 			
 		});
 		imoo.setWebChromeClient(new WebChromeClient() {
+			@Override
+			public boolean onConsoleMessage(ConsoleMessage message) {
+				if (message.messageLevel() == ConsoleMessage.MessageLevel.ERROR
+						|| message.messageLevel() == ConsoleMessage.MessageLevel.WARNING) {
+					telegramGuard.recordConsoleMessage(message.messageLevel().name(),
+							message.message(), message.sourceId(), message.lineNumber());
+				}
+				return super.onConsoleMessage(message);
+			}
+
 			// For 3.0+ Devices
 			protected void openFileChooser(ValueCallback uploadMsg, String acceptType) { mUploadMessage = uploadMsg; Intent i = new Intent(Intent.ACTION_GET_CONTENT); i.addCategory(Intent.CATEGORY_OPENABLE);
 				i.setType("image/*"); startActivityForResult(Intent.createChooser(i, "File Browser"), FILECHOOSER_RESULTCODE);
@@ -3011,17 +2976,7 @@ public class SocialMediaActivity extends AppCompatActivity {
 	
 	
 	public void _fab() {
-		fab_enable_image.setBackground(new GradientDrawable() { public GradientDrawable getIns(int a, int b) { this.setCornerRadius(a); this.setColor(b); return this; } }.getIns((int)25, 0xFF673AB7));
-		fabBlurToggle.setBackground(new GradientDrawable() { public GradientDrawable getIns(int a, int b) { this.setCornerRadius(a); this.setColor(b); return this; } }.getIns((int)25, 0xFF673AB7));
-		back_home_btn.setBackground(new GradientDrawable() { public GradientDrawable getIns(int a, int b) { this.setCornerRadius(a); this.setColor(b); return this; } }.getIns((int)25, 0xFF673AB7));
-		back_btn.setBackground(new GradientDrawable() { public GradientDrawable getIns(int a, int b) { this.setCornerRadius(a); this.setColor(b); return this; } }.getIns((int)25, 0xFF673AB7));
-		web.setBackground(new GradientDrawable() { public GradientDrawable getIns(int a, int b) { this.setCornerRadius(a); this.setColor(b); return this; } }.getIns((int)25, 0xFF673AB7));
-		block_urll.setBackground(new GradientDrawable() { public GradientDrawable getIns(int a, int b) { this.setCornerRadius(a); this.setColor(b); return this; } }.getIns((int)25, 0xFF673AB7));
-		light_night_mode.setBackground(new GradientDrawable() { public GradientDrawable getIns(int a, int b) { this.setCornerRadius(a); this.setColor(b); return this; } }.getIns((int)25, 0xFF673AB7));
-		mute.setBackground(new GradientDrawable() { public GradientDrawable getIns(int a, int b) { this.setCornerRadius(a); this.setColor(b); return this; } }.getIns((int)25, 0xFF673AB7));
-		imageview15.setBackground(new GradientDrawable() { public GradientDrawable getIns(int a, int b) { this.setCornerRadius(a); this.setColor(b); return this; } }.getIns((int)25, 0xFF673AB7));
-		refresh.setBackground(new GradientDrawable() { public GradientDrawable getIns(int a, int b) { this.setCornerRadius(a); this.setColor(b); return this; } }.getIns((int)25, 0xFF673AB7));
-		sbha_btn.setBackground(new GradientDrawable() { public GradientDrawable getIns(int a, int b) { this.setCornerRadius(a); this.setColor(b); return this; } }.getIns((int)25, 0xFF673AB7));
+		applyFabTheme();
 		linear1.setVisibility(View.VISIBLE);
 		fab_linear.setVisibility(View.INVISIBLE);
 		faab = false;
@@ -3047,6 +3002,38 @@ public class SocialMediaActivity extends AppCompatActivity {
 		somd = 0;
 		webview1.setVisibility(View.INVISIBLE);
 		_extra_oncreate_code();
+	}
+
+	private void applyFabTheme() {
+        if (_fab == null || sbha_btn == null || refresh == null || imageview15 == null
+                || mute == null || light_night_mode == null || block_urll == null
+                || web == null || back_btn == null || back_home_btn == null
+                || fab_enable_image == null || fabBlurToggle == null) {
+            return;
+        }
+
+        AppTheme theme = ThemeManager.get(this).theme();
+        int radius = Math.round(25 * getResources().getDisplayMetrics().density);
+        ImageView[] actions = {
+                sbha_btn, refresh, imageview15, mute, light_night_mode, block_urll,
+                web, back_btn, back_home_btn, fab_enable_image, fabBlurToggle
+        };
+        for (ImageView action : actions) {
+            GradientDrawable background = new GradientDrawable();
+            background.setShape(GradientDrawable.RECTANGLE);
+            background.setCornerRadius(radius);
+            background.setColor(theme.primary);
+            action.setBackground(background);
+            action.setColorFilter(theme.onPrimary, PorterDuff.Mode.SRC_IN);
+            action.setTag(R.id.ui_skip, Boolean.TRUE);
+        }
+
+        _fab.setBackgroundTintList(ColorStateList.valueOf(theme.primary));
+        int rippleColor = (theme.onPrimary & 0x00FFFFFF) | 0x33000000;
+        _fab.setRippleColor(ColorStateList.valueOf(rippleColor));
+        _fab.setImageTintList(ColorStateList.valueOf(theme.onPrimary));
+        _fab.setImageResource(faab ? R.drawable.ic_details_white : R.drawable.ic_expand_less_white);
+        _fab.setTag(R.id.ui_skip, Boolean.TRUE);
 	}
 	
 	
@@ -3157,6 +3144,108 @@ DO NOT FORGET TO ADD THE PERMISSION TO THE MANIFEST TO RUN THIS APP, YOU CAN USE
 		applyBlur(whats);
 		applyBlur(imoo);
 		applyBlur(Facebook);
+	}
+
+	private void openTelegramWeb(String initialUrl) {
+		if (!telegramGuard.hasConsent()) {
+			final int[] selectedIdentity = {-1};
+			RadioButton menOption = new RadioButton(this);
+			menOption.setId(View.generateViewId());
+			menOption.setText(R.string.telegram_gender_men);
+			RadioButton womenOption = new RadioButton(this);
+			womenOption.setId(View.generateViewId());
+			womenOption.setText(R.string.telegram_gender_women);
+			RadioGroup identityOptions = new RadioGroup(this);
+			identityOptions.setOrientation(RadioGroup.VERTICAL);
+			identityOptions.addView(menOption);
+			identityOptions.addView(womenOption);
+			identityOptions.setOnCheckedChangeListener((group, checkedId) -> {
+				if (checkedId == menOption.getId()) {
+					selectedIdentity[0] = 0;
+				} else if (checkedId == womenOption.getId()) {
+					selectedIdentity[0] = 1;
+				} else {
+					selectedIdentity[0] = -1;
+				}
+			});
+			LinearLayout consentContent = new LinearLayout(this);
+			consentContent.setOrientation(LinearLayout.VERTICAL);
+			int horizontalPadding = (int) (24 * getResources().getDisplayMetrics().density);
+			int verticalPadding = (int) (8 * getResources().getDisplayMetrics().density);
+			consentContent.setPadding(horizontalPadding, verticalPadding,
+					horizontalPadding, verticalPadding);
+			consentContent.addView(identityOptions,
+					new LinearLayout.LayoutParams(
+							ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+			TextView disclosure = new TextView(this);
+			disclosure.setText(R.string.telegram_ai_disclosure);
+			disclosure.setTextSize(14);
+			disclosure.setPadding(0, verticalPadding, 0, verticalPadding);
+			consentContent.addView(disclosure,
+					new LinearLayout.LayoutParams(
+							ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+			ScrollView consentScroll = new ScrollView(this);
+			consentScroll.addView(consentContent);
+			AlertDialog dialog = new AlertDialog.Builder(this)
+					.setTitle(R.string.telegram_ai_disclosure_title)
+					.setView(consentScroll)
+					.setNegativeButton("إلغاء", (dialogInterface, which) -> { })
+					.setPositiveButton("متابعة", null)
+					.create();
+			dialog.setOnShowListener(ignored -> dialog.getButton(AlertDialog.BUTTON_POSITIVE)
+					.setOnClickListener(view -> {
+						if (selectedIdentity[0] < 0) {
+							SketchwareUtil.showMessage(getApplicationContext(), "اختر هويتك أولًا.");
+							return;
+						}
+						telegramGuard.saveConsent(selectedIdentity[0] == 0 ? "men" : "women");
+						dialog.dismiss();
+						loadTelegramWeb(initialUrl);
+					}));
+			dialog.show();
+			return;
+		}
+		loadTelegramWeb(initialUrl);
+	}
+
+	private void loadTelegramWeb(String initialUrl) {
+		if (!telegramGuard.isBridgeAvailable()) {
+			telegramGateMessage.setText("حدّث Android System WebView لدعم بوابة الأمان.");
+			telegramGateProgress.setVisibility(View.GONE);
+			telegramGateOverlay.setVisibility(View.VISIBLE);
+			return;
+		}
+		mainlist.setVisibility(View.GONE);
+		in_app_browser.setVisibility(View.GONE);
+		safhaweb.setVisibility(View.VISIBLE);
+		Facebook.setVisibility(View.GONE);
+		Youtube.setVisibility(View.GONE);
+		insta.setVisibility(View.GONE);
+		twitt.setVisibility(View.GONE);
+		whats.setVisibility(View.GONE);
+		imoo.setVisibility(View.VISIBLE);
+		telegramGuard.resetBlankRecovery();
+		telegramGuard.navigationStarted();
+		imoo.getSettings().setJavaScriptEnabled(true);
+		imoo.getSettings().setDomStorageEnabled(true);
+		imoo.getSettings().setLoadWithOverviewMode(true);
+		imoo.getSettings().setUseWideViewPort(true);
+		imoo.getSettings().setBuiltInZoomControls(true);
+		String userAgent = imoo.getSettings().getUserAgentString();
+		try {
+			int start = userAgent.indexOf('(');
+			int end = userAgent.indexOf(')', start);
+			if (start >= 0 && end > start) {
+				userAgent = userAgent.substring(0, start + 1) + "X11; Linux x86_64"
+						+ userAgent.substring(end);
+				imoo.getSettings().setUserAgentString(userAgent);
+			}
+		} catch (RuntimeException ignored) {
+			// Keep WebView's default user agent if it cannot be normalized.
+		}
+		String target = initialUrl == null || initialUrl.isEmpty()
+				? "https://web.telegram.org/" : initialUrl;
+		imoo.loadUrl(target);
 	}
 
 	private void startMahjoobInitialization() {
@@ -3590,7 +3679,6 @@ DO NOT FORGET TO ADD THE PERMISSION TO THE MANIFEST TO RUN THIS APP, YOU CAN USE
 		fb = 0;
 		inst = 0;
 		twit = 0;
-		imooo = 0;
 		wtst = 0;
 		_setCustomWebChrome();
 		_develop_webviews();
@@ -3944,10 +4032,15 @@ DO NOT FORGET TO ADD THE PERMISSION TO THE MANIFEST TO RUN THIS APP, YOU CAN USE
 	
 	public void _intent_filter() {
 		if (getIntent().hasExtra("data")) {
+			String sharedUrl = getIntent().getStringExtra("data");
+			if (TelegramGuard.isTelegramUrl(sharedUrl)) {
+				openTelegramWeb(TelegramGuard.getTelegramWebUrl(sharedUrl));
+				return;
+			}
 			safhaweb.setVisibility(View.GONE);
 			mainlist.setVisibility(View.GONE);
 			in_app_browser.setVisibility(View.VISIBLE);
-			edittext3.setText(getIntent().getStringExtra("data"));
+			edittext3.setText(sharedUrl);
 		}
 	}
 	

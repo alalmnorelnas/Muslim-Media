@@ -17,6 +17,7 @@
 	<string name="welcome_tip">لأفضل استفادة: ابدأ بضبط وقتك، ثم اختر مستوى التشويش والتصفية الذي يناسبك. يمكنك تعديل الخيارات لاحقًا من الشاشة الرئيسية.</string>
 	<string name="welcome_start">ابدأ الآن</string>
 	<string name="welcome_footer">بحث ومواقع تواصل وأدوات تساعدك على استخدام أكثر وعيًا</string>
+	<string name="open_tasbeeh">فتح السبحة</string>
 	<string name="mahjoob_status_loading">جارٍ تهيئة التصفية المحلية...</string>
 	<string name="mahjoob_status_ready">التصفية المحلية جاهزة</string>
 	<string name="mahjoob_status_unavailable">التصفية المحلية غير متاحة؛ ستبقى العناصر محجوبة عند تعذر التحقق</string>
@@ -36,4 +37,13 @@ ONNX Runtime: MIT</string>
 	<string name="mahjoob_accuracy_title">تنبيه حول دقة التصفية</string>
 	<string name="mahjoob_accuracy_text">هذه التصفية ليست دقيقة بنسبة 100٪. في اختبار لوجوه واضحة وقريبة، لم يُحجب نحو 7٪ من وجوه النساء (مجال ثقة 95٪: 3.4٪ إلى 13.7٪)، وحُجب نحو 28٪ من وجوه الرجال بالخطأ عند العتبة الافتراضية. قد تكون النتائج أسوأ في الصور الواقعية، والصور التي لا يُكتشف فيها وجه قد تمر دون حجب. وضع «الجميع» هو الأشد، لكنه لا يضمن حجب كل صورة.</string>
 	<string name="mahjoob_acknowledge">فهمت</string>
+	<string name="telegram_gate_checking">يتم فحص Telegram؛ المحتوى محجوب حتى اكتمال الفحص.</string>
+	<string name="telegram_gate_unavailable">تعذر فحص Telegram؛ تم حجب المحتوى. تحقق من اتصال الخدمة وإعدادها.</string>
+	<string name="telegram_external_blocked">تم منع فتح Telegram خارج واجهة Telegram المحمية داخل التطبيق.</string>
+	<string name="telegram_ai_disclosure_title">فحص Telegram والخصوصية</string>
+	<string name="telegram_ai_disclosure">قبل المتابعة، ستُرسل عبارات البحث وأسماء القنوات/المجموعات وصورة القناة إن أمكن إلى خدمة الذكاء الاصطناعي التي تضبطها. تُخزَّن قرارات مراجعة القنوات المعلّقة في Cloudflare D1 لتطبيقها على المستخدمين؛ وتُستخدم Firebase للمصادقة المجهولة فقط. لا تدخل معلومات خاصة في البحث. اختر هويتك لتطبيق تصنيف جمهور المجموعات. يلزم إعداد الخدمة؛ وإلا سيظل المحتوى محجوبًا.</string>
+	<string name="telegram_gender_men">ذكر</string>
+	<string name="telegram_gender_women">أنثى</string>
+	<string name="telegram_gate_title">بوابة أمان Telegram</string>
+	<string name="telegram_gate_waiting">المحتوى محجوب حتى يكتمل الفحص.</string>
 </resources>

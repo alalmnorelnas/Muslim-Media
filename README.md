@@ -39,9 +39,11 @@ cd MuslimMedia
 
 يبني GitHub Actions التطبيق ويرفع APK كـ Artifact عند كل push لأي فرع، وكذلك عند طلبات الدمج.
 وعند push إلى `main` أو `master` ينشئ إصدارًا تجريبيًا جديدًا لكل commit بعلامة
-`autobuild-<commit-sha>`، ويُرفق APK من نوع debug. هذا APK موقّع بمفتاح debug الخاص بـGitHub
-Actions، وقد يتغير المفتاح بين الإصدارات؛ لذلك قد يلزم حذف الإصدار السابق قبل تثبيت إصدار أحدث.
-طلبات الدمج والتشغيل اليدوي تبني وترفع Artifact فقط ولا تنشر Release.
+`autobuild-<commit-sha>`، ويُرفق APK من نوع debug. يرفع التشغيل اليدوي أيضًا `app-debug` و`app-release`
+كـArtifacts. إذا لم يكن مفتاح التوقيع الثابت مضبوطًا، يكون APK الـrelease موقّعًا بمفتاح debug
+المؤقت حتى يمكن تثبيته؛ قد يتغير المفتاح بين التشغيلات، لذا قد يلزم حذف التطبيق السابق قبل تثبيت
+نسخة جديدة. للإصدارات التي تحدّث التطبيق دون حذفه، أعدّ `SIGNING_PASSPHRASE` مع المفتاح المشفّر
+المحفوظ في `signing/muslimmedia.p12.enc`. طلبات الدمج والتشغيل اليدوي تبني وترفع Artifact فقط ولا تنشر Release.
 
 ## ترحيل تجربة YouTube إلى Sawn (المرحلة الأولى)
 
@@ -203,3 +205,57 @@ git push -u origin main
 - جهاز بطيء، ضغط ذاكرة منخفضة، تدوير الشاشة، وتغيير الوضع أثناء فتح الصفحة.
 - التحقق من أن النقر للكشف لخمس ثوانٍ لا يكشف صورة حجبها Mahjoob.
 - جهاز WebView قديم لا يدعم الميزات المطلوبة: يجب أن تظهر رسالة التحديث وألا يُحمّل محتوى الشبكة أثناء تفعيل التصفية.
+
+## بوابة Telegram Web
+
+يستخدم WebView `imoo` بوابة فحص قبل إرسال عبارات البحث أو إظهار المحادثة المحددة. تُحقن مراقبة DOM وطلبات البحث في واجهتي Telegram Web K وA بعد تحميل التطبيق؛ وتبقى الصفحة مخفية إذا لم تُعرف واجهة المحادثة أو فشل طلب الخدمة. تُحظر نطاقات Telegram في WebViews الأخرى، وتُحظر التنقلات من `imoo` إلى نطاقات خارج `web.telegram.org`. روابط `t.me` العامة الواردة إلى التطبيق تُحوّل إلى رابط Telegram Web؛ روابط الدعوة الخاصة لا تُفتح تلقائيًا.
+
+عند أول فتح، يوافق المستخدم على إرسال عبارة البحث واسم المجموعة/القناة ورابط صورتها إلى خدمة Gemini المضبوطة، ويختار هويته (ذكر/أنثى). يحاول الوسيط جلب صورة الحساب من نطاقات Telegram المسموح بها حتى لو كانت الصور معطلة في WebView؛ لا تُخزّن بايتات الصورة. فشل جلب صورة طُلبت أو فشل الذكاء الاصطناعي يحجب العنصر. البحث يُحجب عند وجود شبهة أو محتوى ضار. القنوات ذات درجة شك أكبر من 40 تُسجل `pending` في قاعدة Cloudflare D1 وتبقى محجوبة للجميع؛ والنتائج المريبة أو الضارة أو ذات التصنيف غير المعروف تُرسل للمراجعة أيضًا. لا تُحفظ نتائج السماح الآلي للقنوات منخفضة الشك؛ قرارات الإدارة وحدها تُحفظ عالميًا. عند اعتماد قناة، يجب أن يحدد المدير `audience` بقيمة `men` أو `women` أو `both`، ويُحجب المحتوى إذا لم يطابق هوية المستخدم.
+
+### إعداد الخدمة والإدارة
+
+الخدمة الخلفية هنا تستخدم Cloudflare Workers وD1 بدل Cloud Functions وFirestore، كي يعمل التطبيق دون ترقية Firebase إلى Blaze. Firebase يبقى على خطة Spark للمصادقة المجهولة فقط. الخطة المجانية لـCloudflare وGemini لها حصص وحدود قابلة للتغيير وليست استخدامًا غير محدود؛ عند تجاوز الحصة أو تعطل أي خدمة، يظل المحتوى محجوبًا. لا تُرسل مفاتيح Gemini داخل التطبيق.
+
+1. في Firebase، احتفظ بمشروع Spark، وسجّل تطبيق Android باسم الحزمة `com.MuslimMedia.ans`، وفعّل Anonymous Authentication، وانسخ Web API Key. لا يلزم إنشاء Firestore ولا نشر قواعد Firebase لهذا التصميم؛ إذا سبق أن أنشأت Firestore فيمكن تركه دون استخدام.
+2. في Cloudflare أنشئ D1 باسم `muslim-media-telegram` ونفّذ مرة واحدة SQL الموجود في `cloudflare-worker/schema.sql` من Console. احتفظ بـDatabase ID؛ سيربطه مسار النشر بإعداد Wrangler تلقائيًا.
+3. من [Google AI Studio](https://aistudio.google.com/) أنشئ مفتاح Gemini واختر رابط `generateContent` المتوافق، مثل `https://generativelanguage.googleapis.com/v1beta/models/<model>:generateContent`. أدخل Project ID من إعدادات Firebase، وليس اسم العرض للمشروع.
+4. للنشر من الهاتف دون تثبيت أدوات، افتح إعدادات مستودع GitHub ← **Secrets and variables → Actions**. أضف المتغير `CF_D1_DATABASE_ID` بقيمة Database ID، وأضف الأسرار التالية:
+
+   - `CLOUDFLARE_API_TOKEN`: أنشئ API Token مخصصًا لحسابك بصلاحية **Workers Scripts: Edit** و**D1: Edit** و**Account Settings: Read**.
+   - `CLOUDFLARE_ACCOUNT_ID`: معرّف الحساب من Cloudflare.
+   - `FIREBASE_PROJECT_ID`: Project ID.
+   - `GEMINI_API_URL`: رابط `generateContent` كامل.
+   - `GEMINI_API_KEY`: مفتاح Google AI Studio.
+   - `RATE_LIMIT_HMAC_KEY`: قيمة عشوائية طويلة تُنشئها بمدير كلمات مرور موثوق، ولا تستخدم مفتاح Gemini لها.
+
+   لا ترسل هذه الأسرار في المحادثة أو تضعها في Git. بعد حفظها، افتح GitHub **Actions → Deploy Telegram moderation Worker → Run workflow**، واختر فرع `main`. سيختبر المسار Worker ثم ينشره ويضيف الأسرار إليه. انسخ عنوان Worker الذي يظهر في سجل النشر.
+5. أضف قيم البناء إلى **Settings → Secrets and variables → Actions → Variables**:
+
+   ```properties
+   TELEGRAM_GUARD_ENDPOINT=https://<worker-name>.<account>.workers.dev
+   FIREBASE_WEB_API_KEY=<firebase-web-api-key>
+   ```
+
+   قيّد Firebase Web API Key من Google Cloud إلى واجهات Firebase اللازمة. لا تضف مفتاح Gemini إلى APK أو Gradle؛ GitHub يخزنه كسرّ وينقله إلى Worker عند النشر.
+6. افتح GitHub **Actions → Android CI → Run workflow** على `main` لتنفيذ اختبارات وبناء APK بالقيم المضبوطة. لمراجعة الطلبات، افتح Cloudflare Dashboard ← **Workers & Pages → D1 → muslim-media-telegram → Console**. اعرض المعلّق:
+
+   ```sql
+   SELECT channel_id, name, suspicion_score, reason, suggested_audience, avatar_url
+   FROM telegram_channels WHERE status = 'pending';
+   ```
+
+   للاعتماد عيّن `status='approved'` و`audience` إلى `men` أو `women` أو `both`. للحظر عيّن `status='blocked'`. مثال للقناة المراد اعتمادها:
+
+   ```sql
+   UPDATE telegram_channels SET status='approved', audience='both',
+     updated_at=datetime('now') WHERE channel_id='@channelname';
+   ```
+
+   لا توجد واجهة إدارة داخل التطبيق؛ تحكم بمراجعة السجلات من حساب Cloudflare الموثوق فقط. التطبيق لا يملك واجهة كتابة إلى D1.
+تنشئ الخدمة حساب Firebase المجهول للمستخدم وتتحقق من توقيع Firebase ID token داخل Worker. عند ترك الإعدادات فارغة أو تعطل أي خدمة، تبقى عمليات البحث والقنوات محجوبة.
+
+### حدود البوابة
+
+هذه حماية دفاعية أفضل جهد وليست ضمانًا كاملًا: Telegram Web تطبيق مغلق ومتغير، والـselectors ومكالمات البحث الداخلية ليست واجهة مستقرة أو موثقة. تعمل حقنات JavaScript بعد تحميل صفحة Telegram، ولذلك لا يمكن إثبات اعتراض كل طلب أو منع كل ومضة محتوى عند تغيير الواجهة. كما أن المحتوى الذي يُعرض داخل المحادثة بعد اعتماد المجموعة لا يخضع لتصنيف Gemini لكل رسالة أو صورة؛ Mahjoob لا يغطي كل مخططات الصور/الرسائل. إذا غيّر Telegram واجهته فقد يظل المحتوى مخفيًا أو قد لا يُكتشف انتقال قبل ظهوره. اختبار توافق K/A الفعلي يتطلب حساب Telegram وجهاز Android/WebView؛ لم يُنفذ اختبار حي في بيئة التطوير.
+
+مصادقة الخدمة تعتمد تسجيل Firebase مجهولًا والتحقق من توقيع ID token داخل Worker. توجد حدود طلبات لكل IP ولكل UID في قاعدة D1؛ تُخزن مفاتيح HMAC لهذه الحدود بدل IP/UID الخام وتُنظف يوميًا، لكنها لا تمنع إنشاء حسابات مجهولة متعددة ولا تحل محل حماية ضد إساءة الاستخدام. قد تتشارك الأجهزة خلف الشبكة نفسها حدّ IP. حصص Cloudflare وGemini المجانية تتغير ويمكن استهلاكها أو تعطيل الخدمة عند التجاوز؛ لا توجد ضمانة استخدام مجاني غير محدود. لا يُحفظ نص البحث في D1، لكنه يُرسل عبر الشبكة إلى Worker ثم Gemini؛ تُخزن أسماء القنوات ورابط الصورة للقنوات المعلقة، إضافة إلى بصمة الصورة وبيانات القرار، ولا تُحفظ بايتات الصورة. تحقّق من شروط الخصوصية والاحتفاظ لدى مزود Gemini الذي تختاره.

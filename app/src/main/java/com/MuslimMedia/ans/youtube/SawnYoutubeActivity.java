@@ -43,6 +43,8 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.MuslimMedia.ans.R;
 import com.MuslimMedia.ans.crash.CrashActivity;
 import com.MuslimMedia.ans.crash.CrashReporter;
+import com.MuslimMedia.ans.mahjoob.MahjoobManager;
+import com.MuslimMedia.ans.mahjoob.MahjoobSettings;
 import com.MuslimMedia.ans.ui.ThemeManager;
 import com.MuslimMedia.ans.ui.Themed;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
@@ -148,10 +150,12 @@ public final class SawnYoutubeActivity extends AppCompatActivity implements Them
 
     // الواجهة
     private PlayerView playerView;
+    private TextView sawnVideoFilterOverlay;
     private MaterialCardView playerCard;
     private View playerLoading;
     private TextView nowPlaying;
     private HorizontalScrollView playerToolsScroll;
+    private SawnNativeMahjoobFilter sawnNativeMahjoobFilter;
     private Chip chipMusicless;
     private Chip chipMarkA;
     private Chip chipMarkB;
@@ -198,6 +202,15 @@ public final class SawnYoutubeActivity extends AppCompatActivity implements Them
         musiclessModels.addListener(musiclessModelListener);
 
         bindViews();
+        sawnNativeMahjoobFilter = new SawnNativeMahjoobFilter(this, playerView, sawnVideoFilterOverlay);
+        SharedPreferences mahjoobPreferences = getSharedPreferences("sv", MODE_PRIVATE);
+        MahjoobSettings.Mode mahjoobMode = MahjoobSettings.readMode(mahjoobPreferences);
+        if (mahjoobMode != MahjoobSettings.Mode.OFF) {
+            MahjoobManager.getInstance(this).initialize(
+                    mahjoobMode.targetGender(),
+                    MahjoobSettings.readStrict(mahjoobPreferences),
+                    null);
+        }
         setupSearch();
         setupLists();
         setupCategories();
@@ -224,6 +237,10 @@ public final class SawnYoutubeActivity extends AppCompatActivity implements Them
     protected void onStart() {
         super.onStart();
         mainHandler.post(repeatLoopTick);
+        if (playerCard != null && playerCard.getVisibility() == View.VISIBLE
+                && sawnNativeMahjoobFilter != null) {
+            sawnNativeMahjoobFilter.reinitializeIfNeeded();
+        }
         if (currentTab == TAB_DOWNLOADS) {
             mainHandler.post(downloadsRefreshTick);
         }
@@ -233,6 +250,9 @@ public final class SawnYoutubeActivity extends AppCompatActivity implements Them
     protected void onStop() {
         mainHandler.removeCallbacks(repeatLoopTick);
         mainHandler.removeCallbacks(downloadsRefreshTick);
+        if (sawnNativeMahjoobFilter != null) {
+            sawnNativeMahjoobFilter.stop();
+        }
         if (player != null) {
             player.pause();
         }
@@ -244,6 +264,9 @@ public final class SawnYoutubeActivity extends AppCompatActivity implements Them
         playSequence.incrementAndGet();
         listSequence.incrementAndGet();
         mainHandler.removeCallbacksAndMessages(null);
+        if (sawnNativeMahjoobFilter != null) {
+            sawnNativeMahjoobFilter.close();
+        }
         if (extractionExecutor != null) {
             extractionExecutor.shutdownNow();
         }
@@ -270,6 +293,7 @@ public final class SawnYoutubeActivity extends AppCompatActivity implements Them
     // ------------------------------------------------------------------ ربط الواجهة
     private void bindViews() {
         playerView = findViewById(R.id.playerView);
+        sawnVideoFilterOverlay = findViewById(R.id.sawnVideoFilterOverlay);
         playerCard = findViewById(R.id.playerCard);
         playerLoading = findViewById(R.id.playerLoading);
         nowPlaying = findViewById(R.id.nowPlaying);
@@ -763,6 +787,9 @@ public final class SawnYoutubeActivity extends AppCompatActivity implements Them
 
     private void hidePlayer() {
         playSequence.incrementAndGet();
+        if (sawnNativeMahjoobFilter != null) {
+            sawnNativeMahjoobFilter.stop();
+        }
         if (player != null) {
             player.stop();
             player.clearMediaItems();
@@ -781,6 +808,9 @@ public final class SawnYoutubeActivity extends AppCompatActivity implements Them
         if (!SawnYoutubeExtractor.isYoutubeUrl(url)) {
             setStatus("رابط فيديو يوتيوب غير مدعوم.");
             return;
+        }
+        if (sawnNativeMahjoobFilter != null) {
+            sawnNativeMahjoobFilter.reinitializeIfNeeded();
         }
         CrashReporter.breadcrumb("youtube.openVideo " + url + " (musicless=" + musiclessEnabled + ")");
         currentVideoUrl = url;
