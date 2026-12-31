@@ -20,7 +20,7 @@
 			android:background="@drawable/bg_icon_btn"
 			android:contentDescription="رجوع"
 			android:src="@drawable/ic_sawn_back"
-			android:tint="?attr/sawnText" />
+			app:tint="?attr/sawnText" />
 		<TextView
 			android:layout_width="0dp"
 			android:layout_height="wrap_content"
@@ -37,7 +37,7 @@
 			android:background="@drawable/bg_icon_btn"
 			android:contentDescription="مسح المكتمل"
 			android:src="@drawable/ic_sawn_delete"
-			android:tint="?attr/sawnDanger" />
+			app:tint="?attr/sawnDanger" />
 	</LinearLayout>
 	<LinearLayout
 		android:id="@+id/download_summary"

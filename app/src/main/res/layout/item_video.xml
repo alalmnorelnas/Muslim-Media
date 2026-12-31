@@ -81,7 +81,7 @@
 					android:padding="8dp"
 					android:scaleType="fitCenter"
 					android:src="@drawable/ic_sawn_add_circle"
-					android:tint="?attr/sawnMuted" />
+					app:tint="?attr/sawnMuted" />
 				<ImageButton
 					android:id="@+id/btnDownload"
 					android:layout_width="40dp"
@@ -91,7 +91,7 @@
 					android:padding="8dp"
 					android:scaleType="fitCenter"
 					android:src="@drawable/ic_sawn_download"
-					android:tint="?attr/sawnMuted" />
+					app:tint="?attr/sawnMuted" />
 			</LinearLayout>
 
 			<LinearLayout

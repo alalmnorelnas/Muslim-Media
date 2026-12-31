@@ -1,0 +1,8 @@
+<resources>
+	<style name="Theme.Sawn.DarkBase" parent="Theme.Material3.Dark.NoActionBar">
+		<item name="android:windowOptOutEdgeToEdgeEnforcement">true</item>
+	</style>
+	<style name="Theme.Sawn.LightBase" parent="Theme.Material3.Light.NoActionBar">
+		<item name="android:windowOptOutEdgeToEdgeEnforcement">true</item>
+	</style>
+</resources>

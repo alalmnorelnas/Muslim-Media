@@ -27,6 +27,7 @@ import java.io.FileOutputStream;
 import java.io.OutputStream;
 import android.Manifest;
 import android.content.pm.PackageManager;
+import androidx.core.content.ContextCompat;
 
 final class WebViewDownloadController {
     private final Activity activity;
@@ -153,11 +154,8 @@ final class WebViewDownloadController {
     private void registerReceiver() {
         if (receiverRegistered) return;
         IntentFilter filter = new IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE);
-        if (Build.VERSION.SDK_INT >= 33) {
-            activity.registerReceiver(downloadCompleteReceiver, filter, Context.RECEIVER_NOT_EXPORTED);
-        } else {
-            activity.registerReceiver(downloadCompleteReceiver, filter);
-        }
+        ContextCompat.registerReceiver(activity, downloadCompleteReceiver, filter,
+                ContextCompat.RECEIVER_NOT_EXPORTED);
         receiverRegistered = true;
     }
 

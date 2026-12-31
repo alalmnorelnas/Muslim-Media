@@ -144,8 +144,14 @@ public class SketchwareUtil {
     }
 
     public static void hideKeyboard(Context _context) {
-        InputMethodManager _inputMethodManager = (InputMethodManager) _context.getSystemService(Context.INPUT_METHOD_SERVICE);
-        _inputMethodManager.toggleSoftInput(InputMethodManager.HIDE_IMPLICIT_ONLY, 0);
+        if (!(_context instanceof Activity)) return;
+        View currentFocus = ((Activity) _context).getCurrentFocus();
+        if (currentFocus == null) return;
+        InputMethodManager inputMethodManager =
+                (InputMethodManager) _context.getSystemService(Context.INPUT_METHOD_SERVICE);
+        if (inputMethodManager != null) {
+            inputMethodManager.hideSoftInputFromWindow(currentFocus.getWindowToken(), 0);
+        }
     }
     
     public static void showKeyboard(Context _context) {

@@ -61,7 +61,7 @@
 						android:layout_height="28dp"
 						android:layout_gravity="center"
 						android:src="@drawable/ic_sawn_warning"
-						android:tint="?attr/sawnOnPrimary" />
+						app:tint="?attr/sawnOnPrimary" />
 				</FrameLayout>
 			</LinearLayout>
 

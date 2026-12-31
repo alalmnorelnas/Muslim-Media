@@ -58,7 +58,7 @@
 					android:layout_height="24dp"
 					android:layout_gravity="center"
 					android:src="@drawable/ic_sawn_play"
-					android:tint="?attr/sawnOnPrimary" />
+					app:tint="?attr/sawnOnPrimary" />
 			</FrameLayout>
 
 			<ImageButton
@@ -70,7 +70,7 @@
 				android:padding="10dp"
 				android:scaleType="fitCenter"
 				android:src="@drawable/ic_sawn_back"
-				android:tint="?attr/sawnText" />
+				app:tint="?attr/sawnText" />
 		</LinearLayout>
 
 		<!-- ===== بطاقة المشغّل ===== -->
@@ -250,7 +250,7 @@
 						android:padding="9dp"
 						android:scaleType="fitCenter"
 						android:src="@drawable/ic_sawn_search"
-						android:tint="?attr/sawnOnPrimary" />
+						app:tint="?attr/sawnOnPrimary" />
 				</LinearLayout>
 
 				<HorizontalScrollView

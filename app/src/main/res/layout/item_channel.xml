@@ -29,7 +29,7 @@
 			android:padding="9dp"
 			android:scaleType="fitCenter"
 			android:src="@drawable/ic_sawn_delete"
-			android:tint="?attr/sawnDanger" />
+			app:tint="?attr/sawnDanger" />
 		<TextView
 			android:id="@+id/name"
 			android:layout_width="0dp"
