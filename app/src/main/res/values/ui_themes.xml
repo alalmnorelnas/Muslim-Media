@@ -1,7 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- مولَّد تلقائيًا من palettes.py — لا تعدّله يدويًا. -->
 <resources>
-	<style name="Theme.Sawn.Emerald" parent="Theme.Material3.Dark.NoActionBar">
+	<style name="Theme.Sawn.DarkBase" parent="Theme.Material3.Dark.NoActionBar">
+		<item name="android:windowOptOutEdgeToEdgeEnforcement">true</item>
+	</style>
+	<style name="Theme.Sawn.LightBase" parent="Theme.Material3.Light.NoActionBar">
+		<item name="android:windowOptOutEdgeToEdgeEnforcement">true</item>
+	</style>
+
+	<style name="Theme.Sawn.Emerald" parent="Theme.Sawn.DarkBase">
 		<item name="sawnBg0">@color/ui_emerald_bg0</item>
 		<item name="sawnBg1">@color/ui_emerald_bg1</item>
 		<item name="sawnBg2">@color/ui_emerald_bg2</item>
@@ -44,7 +51,7 @@
 		<item name="android:textColorHint">@color/ui_emerald_muted</item>
 		<item name="android:windowLightStatusBar">false</item>
 	</style>
-	<style name="Theme.Sawn.Gold" parent="Theme.Material3.Dark.NoActionBar">
+	<style name="Theme.Sawn.Gold" parent="Theme.Sawn.DarkBase">
 		<item name="sawnBg0">@color/ui_gold_bg0</item>
 		<item name="sawnBg1">@color/ui_gold_bg1</item>
 		<item name="sawnBg2">@color/ui_gold_bg2</item>
@@ -87,7 +94,7 @@
 		<item name="android:textColorHint">@color/ui_gold_muted</item>
 		<item name="android:windowLightStatusBar">false</item>
 	</style>
-	<style name="Theme.Sawn.Ocean" parent="Theme.Material3.Dark.NoActionBar">
+	<style name="Theme.Sawn.Ocean" parent="Theme.Sawn.DarkBase">
 		<item name="sawnBg0">@color/ui_ocean_bg0</item>
 		<item name="sawnBg1">@color/ui_ocean_bg1</item>
 		<item name="sawnBg2">@color/ui_ocean_bg2</item>
@@ -130,7 +137,7 @@
 		<item name="android:textColorHint">@color/ui_ocean_muted</item>
 		<item name="android:windowLightStatusBar">false</item>
 	</style>
-	<style name="Theme.Sawn.Amethyst" parent="Theme.Material3.Dark.NoActionBar">
+	<style name="Theme.Sawn.Amethyst" parent="Theme.Sawn.DarkBase">
 		<item name="sawnBg0">@color/ui_amethyst_bg0</item>
 		<item name="sawnBg1">@color/ui_amethyst_bg1</item>
 		<item name="sawnBg2">@color/ui_amethyst_bg2</item>
@@ -173,7 +180,7 @@
 		<item name="android:textColorHint">@color/ui_amethyst_muted</item>
 		<item name="android:windowLightStatusBar">false</item>
 	</style>
-	<style name="Theme.Sawn.Sunset" parent="Theme.Material3.Dark.NoActionBar">
+	<style name="Theme.Sawn.Sunset" parent="Theme.Sawn.DarkBase">
 		<item name="sawnBg0">@color/ui_sunset_bg0</item>
 		<item name="sawnBg1">@color/ui_sunset_bg1</item>
 		<item name="sawnBg2">@color/ui_sunset_bg2</item>
@@ -216,7 +223,7 @@
 		<item name="android:textColorHint">@color/ui_sunset_muted</item>
 		<item name="android:windowLightStatusBar">false</item>
 	</style>
-	<style name="Theme.Sawn.Amoled" parent="Theme.Material3.Dark.NoActionBar">
+	<style name="Theme.Sawn.Amoled" parent="Theme.Sawn.DarkBase">
 		<item name="sawnBg0">@color/ui_amoled_bg0</item>
 		<item name="sawnBg1">@color/ui_amoled_bg1</item>
 		<item name="sawnBg2">@color/ui_amoled_bg2</item>
@@ -259,7 +266,7 @@
 		<item name="android:textColorHint">@color/ui_amoled_muted</item>
 		<item name="android:windowLightStatusBar">false</item>
 	</style>
-	<style name="Theme.Sawn.Paper" parent="Theme.Material3.Light.NoActionBar">
+	<style name="Theme.Sawn.Paper" parent="Theme.Sawn.LightBase">
 		<item name="sawnBg0">@color/ui_paper_bg0</item>
 		<item name="sawnBg1">@color/ui_paper_bg1</item>
 		<item name="sawnBg2">@color/ui_paper_bg2</item>
@@ -302,7 +309,7 @@
 		<item name="android:textColorHint">@color/ui_paper_muted</item>
 		<item name="android:windowLightStatusBar">true</item>
 	</style>
-	<style name="Theme.Sawn.Mint" parent="Theme.Material3.Light.NoActionBar">
+	<style name="Theme.Sawn.Mint" parent="Theme.Sawn.LightBase">
 		<item name="sawnBg0">@color/ui_mint_bg0</item>
 		<item name="sawnBg1">@color/ui_mint_bg1</item>
 		<item name="sawnBg2">@color/ui_mint_bg2</item>
@@ -345,7 +352,7 @@
 		<item name="android:textColorHint">@color/ui_mint_muted</item>
 		<item name="android:windowLightStatusBar">true</item>
 	</style>
-	<style name="Theme.Sawn.Rose" parent="Theme.Material3.Light.NoActionBar">
+	<style name="Theme.Sawn.Rose" parent="Theme.Sawn.LightBase">
 		<item name="sawnBg0">@color/ui_rose_bg0</item>
 		<item name="sawnBg1">@color/ui_rose_bg1</item>
 		<item name="sawnBg2">@color/ui_rose_bg2</item>
@@ -388,7 +395,7 @@
 		<item name="android:textColorHint">@color/ui_rose_muted</item>
 		<item name="android:windowLightStatusBar">true</item>
 	</style>
-	<style name="Theme.Sawn.Sky" parent="Theme.Material3.Light.NoActionBar">
+	<style name="Theme.Sawn.Sky" parent="Theme.Sawn.LightBase">
 		<item name="sawnBg0">@color/ui_sky_bg0</item>
 		<item name="sawnBg1">@color/ui_sky_bg1</item>
 		<item name="sawnBg2">@color/ui_sky_bg2</item>

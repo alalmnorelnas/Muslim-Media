@@ -11,7 +11,7 @@ def gradleConfigValue = { String propertyName ->
 
 android {
 	namespace "com.MuslimMedia.ans"
-	compileSdk 34
+	compileSdk 35
 	buildFeatures {
 		buildConfig true
 	}
@@ -23,17 +23,11 @@ android {
 		buildConfigField "String", "TELEGRAM_GUARD_ENDPOINT", gradleConfigValue("TELEGRAM_GUARD_ENDPOINT")
 		buildConfigField "String", "FIREBASE_WEB_API_KEY", gradleConfigValue("FIREBASE_WEB_API_KEY")
 		minSdkVersion 24
+		testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
 		ndk {
 			abiFilters 'arm64-v8a', 'armeabi-v7a'
 		}
-		// NOTE: targetSdkVersion intentionally kept at the original value.
-		// The app relies on legacy (non-scoped) external storage access via
-		// android:requestLegacyExternalStorage, which Android only honors up
-		// to targetSdkVersion 29. Bumping this without adapting the storage
-		// code (FileUtil / OfflineSbhaActivity / SocialMediaActivity) would
-		// silently break file read/write on Android 10+. Revisit this once
-		// storage access is migrated to scoped storage / MediaStore.
-		targetSdkVersion 28
+		targetSdkVersion 35
 		// رقم الإصدار يزيد تلقائيًا مع كل بناء على GitHub (ليقبل أندرويد التحديث دائمًا)
 		def runNumber = System.getenv("GITHUB_RUN_NUMBER")
 		versionCode(runNumber ? (runNumber.toInteger() + 100) : 4)
@@ -85,7 +79,7 @@ android {
 	}
 
 	lint {
-		abortOnError false
+		abortOnError true
 	}
 }
 
@@ -108,4 +102,6 @@ dependencies {
 	implementation 'androidx.media3:media3-ui:1.4.1'
 	coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs_nio:2.0.4'
 	testImplementation 'junit:junit:4.13.2'
+	androidTestImplementation 'androidx.test:runner:1.6.2'
+	androidTestImplementation 'androidx.test.ext:junit:1.2.1'
 }

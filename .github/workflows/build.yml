@@ -65,12 +65,20 @@ jobs:
             echo "::warning::Fixed signing key is not configured yet; APKs will use a temporary key (updates over older installs will fail)."
           fi
 
-      - name: Lint (non-blocking)
+      - name: Lint
         run: ./gradlew lint --stacktrace
-        continue-on-error: true
 
       - name: Run unit tests
         run: ./gradlew testDebugUnitTest --stacktrace
+
+      - name: Run Android smoke test
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          script: ./gradlew connectedDebugAndroidTest --stacktrace
 
       - name: Build debug APK
         run: ./gradlew assembleDebug --stacktrace

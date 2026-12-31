@@ -47,8 +47,6 @@ import android.widget.Switch;
 import android.widget.TextView;
 import androidx.annotation.*;
 import androidx.appcompat.app.AppCompatActivity;
-import androidx.core.app.ActivityCompat;
-import androidx.core.content.ContextCompat;
 import androidx.fragment.app.DialogFragment;
 import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentManager;
@@ -78,8 +76,7 @@ import org.json.*;
 
 @androidx.media3.common.util.UnstableApi
 public class SocialMediaActivity extends AppCompatActivity {
-	
-	public final int REQ_CD_FP = 101;
+	private static final int REQUEST_DOWNLOAD_STORAGE = 1001;
 	
 	private Timer _timer = new Timer();
 	
@@ -117,7 +114,6 @@ public class SocialMediaActivity extends AppCompatActivity {
 	private double twit = 0;
 	private double wtst = 0;
 	
-	private ArrayList<HashMap<String, Object>> contacts = new ArrayList<>();
 	private ArrayList<String> tokendGot = new ArrayList<>();
 	private ArrayList<HashMap<String, Object>> hist = new ArrayList<>();
 	
@@ -138,6 +134,7 @@ public class SocialMediaActivity extends AppCompatActivity {
 	private ImageView imageview8;
 	private TextView textview14;
 	private ImageView imageview9;
+	private ImageView downloadCenterButton;
 	private TextView textview6;
 	private TextView textview5;
 	private ImageView imageview19;
@@ -246,7 +243,6 @@ public class SocialMediaActivity extends AppCompatActivity {
 	private AlertDialog.Builder d;
 	private AlertDialog.Builder showImage;
 	private AlertDialog.Builder firstdialog;
-	private Intent fp = new Intent(Intent.ACTION_GET_CONTENT);
 	private TimerTask tt;
 	private SharedPreferences his;
 	private SharedPreferences template;
@@ -257,7 +253,9 @@ public class SocialMediaActivity extends AppCompatActivity {
 	private SharedPreferences wts_clickk;
 	private SharedPreferences imo_clic;
 	private Intent go_to_sbha = new Intent();
-	private final ArrayList<BroadcastReceiver> downloadReceivers = new ArrayList<>();
+	private WebViewDownloadController downloadController;
+	private String pendingDownloadUrl;
+	private String pendingDownloadFileName;
 	private final ThemeManager.Listener fabThemeListener = this::applyFabTheme;
 	
 	@Override
@@ -269,22 +267,37 @@ public class SocialMediaActivity extends AppCompatActivity {
 		applyFabTheme();
 		AmiriFont.applyToActivity(this);
 		
-		if (Build.VERSION.SDK_INT <= Build.VERSION_CODES.S_V2
-				&& (ContextCompat.checkSelfPermission(this, Manifest.permission.READ_EXTERNAL_STORAGE) == PackageManager.PERMISSION_DENIED
-				|| ContextCompat.checkSelfPermission(this, Manifest.permission.WRITE_EXTERNAL_STORAGE) == PackageManager.PERMISSION_DENIED)) {
-			ActivityCompat.requestPermissions(this, new String[] {Manifest.permission.READ_EXTERNAL_STORAGE, Manifest.permission.WRITE_EXTERNAL_STORAGE}, 1000);
-		} else {
-			startMahjoobInitialization();
-			initializeLogic();
-		}
+		startMahjoobInitialization();
+		initializeLogic();
 	}
-	
+
+	@Override
+	protected void onNewIntent(Intent intent) {
+		super.onNewIntent(intent);
+		setIntent(intent);
+		routeIncomingUrl(intent);
+	}
+
 	@Override
 	public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
 		super.onRequestPermissionsResult(requestCode, permissions, grantResults);
-		if (requestCode == 1000) {
-			startMahjoobInitialization();
-			initializeLogic();
+		if (requestCode != REQUEST_DOWNLOAD_STORAGE) return;
+
+		String url = pendingDownloadUrl;
+		String fileName = pendingDownloadFileName;
+		pendingDownloadUrl = null;
+		pendingDownloadFileName = null;
+		if (grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
+			if (downloadController != null) {
+				if (url != null && fileName != null) {
+					downloadController.enqueue(url, fileName);
+				}
+				downloadController.resumeBlobDownloadAfterPermission();
+			}
+		} else {
+			AmiriFont.makeText(getApplicationContext(),
+					"Storage access is needed to save downloads on this Android version",
+					Toast.LENGTH_LONG).show();
 		}
 	}
 	
@@ -308,6 +321,11 @@ public class SocialMediaActivity extends AppCompatActivity {
 		imageview8 = findViewById(R.id.imageview8);
 		textview14 = findViewById(R.id.textview14);
 		imageview9 = findViewById(R.id.imageview9);
+		downloadCenterButton = findViewById(R.id.download_center_button);
+		if (downloadCenterButton != null) {
+			downloadCenterButton.setOnClickListener(view ->
+					startActivity(new Intent(this, DownloadCenterActivity.class)));
+		}
 		textview6 = findViewById(R.id.textview6);
 		textview5 = findViewById(R.id.textview5);
 		imageview19 = findViewById(R.id.imageview19);
@@ -432,8 +450,6 @@ public class SocialMediaActivity extends AppCompatActivity {
 		d = new AmiriAlertDialogBuilder(this);
 		showImage = new AmiriAlertDialogBuilder(this);
 		firstdialog = new AmiriAlertDialogBuilder(this);
-		fp.setType("*/*");
-		fp.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
 		his = getSharedPreferences("his", Activity.MODE_PRIVATE);
 		template = getSharedPreferences("template", Activity.MODE_PRIVATE);
 		sav_mode = getSharedPreferences("svamode", Activity.MODE_PRIVATE);
@@ -1229,6 +1245,12 @@ public class SocialMediaActivity extends AppCompatActivity {
 		
 		webview1.setWebViewClient(new WebViewClient() {
 			@Override
+			public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+				String url = request.getUrl() == null ? null : request.getUrl().toString();
+				return routeWebViewLink(view, url);
+			}
+
+			@Override
 			public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
 				WebResourceResponse telegramResponse = telegramGuard.interceptNavigation(view, request);
 				if (telegramResponse != null) return telegramResponse;
@@ -1276,6 +1298,12 @@ public class SocialMediaActivity extends AppCompatActivity {
 		
 		Youtube.setWebViewClient(new WebViewClient() {
 			@Override
+			public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+				String url = request.getUrl() == null ? null : request.getUrl().toString();
+				return routeWebViewLink(view, url);
+			}
+
+			@Override
 			public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
 				WebResourceResponse telegramResponse = telegramGuard.interceptNavigation(view, request);
 				if (telegramResponse != null) return telegramResponse;
@@ -1319,6 +1347,12 @@ public class SocialMediaActivity extends AppCompatActivity {
 		});
 		
 		insta.setWebViewClient(new WebViewClient() {
+			@Override
+			public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+				String url = request.getUrl() == null ? null : request.getUrl().toString();
+				return routeWebViewLink(view, url);
+			}
+
 			@Override
 			public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
 				WebResourceResponse telegramResponse = telegramGuard.interceptNavigation(view, request);
@@ -1364,6 +1398,12 @@ public class SocialMediaActivity extends AppCompatActivity {
 		
 		twitt.setWebViewClient(new WebViewClient() {
 			@Override
+			public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+				String url = request.getUrl() == null ? null : request.getUrl().toString();
+				return routeWebViewLink(view, url);
+			}
+
+			@Override
 			public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
 				WebResourceResponse telegramResponse = telegramGuard.interceptNavigation(view, request);
 				if (telegramResponse != null) return telegramResponse;
@@ -1407,6 +1447,12 @@ public class SocialMediaActivity extends AppCompatActivity {
 		});
 		
 		whats.setWebViewClient(new WebViewClient() {
+			@Override
+			public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+				String url = request.getUrl() == null ? null : request.getUrl().toString();
+				return routeWebViewLink(view, url);
+			}
+
 			@Override
 			public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
 				WebResourceResponse telegramResponse = telegramGuard.interceptNavigation(view, request);
@@ -1454,6 +1500,13 @@ public class SocialMediaActivity extends AppCompatActivity {
 			@Override
 			public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
 				Uri uri = request.getUrl();
+				String url = uri == null ? null : uri.toString();
+				if (routeWebViewLink(view, url)) return true;
+				if (LinkRouter.isSafeHttpUrl(url)
+						&& LinkRouter.destinationFor(url) == LinkRouter.Destination.BROWSER) {
+					showGenericBrowserSearch(url);
+					return true;
+				}
 				boolean allowed = "https".equalsIgnoreCase(uri.getScheme())
 						&& "web.telegram.org".equalsIgnoreCase(uri.getHost());
 				if (!allowed) {
@@ -1521,6 +1574,12 @@ public class SocialMediaActivity extends AppCompatActivity {
 		});
 		
 		Facebook.setWebViewClient(new WebViewClient() {
+			@Override
+			public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+				String url = request.getUrl() == null ? null : request.getUrl().toString();
+				return routeWebViewLink(view, url);
+			}
+
 			@Override
 			public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
 				WebResourceResponse telegramResponse = telegramGuard.interceptNavigation(view, request);
@@ -1960,7 +2019,7 @@ public class SocialMediaActivity extends AppCompatActivity {
 		if (sv.getString("totaltimeofglsa", "").equals("")) {
 			sv.edit().putString("totaltimeofglsa", "0").commit();
 		}
-		FileUtil.writeFile(FileUtil.getExternalStorageDir().concat("/Android/data/Muslim-instruction.txt"), "مرحبًا بك في تطبيق وسائل تواصل المسلم \nتم ضبط مدة الجلسة الى 5 دقائق وعدد الجلسات المتاحة لك هى واحدة افتراضياً \n\nيمكنك تغيير ذلك من الإعدادات بالضغط على رمز  ¡  في الأعلى يميناً \n\nنرجو لك وقتاً نافعاً ودعوة منك خالصة \nمع تحيات فريق عمل تطبيقات المسلم ");
+		FileUtil.writeFile(new File(getFilesDir(), "Muslim-instruction.txt").getAbsolutePath(), "مرحبًا بك في تطبيق وسائل تواصل المسلم \nتم ضبط مدة الجلسة الى 5 دقائق وعدد الجلسات المتاحة لك هى واحدة افتراضياً \n\nيمكنك تغيير ذلك من الإعدادات بالضغط على رمز  ¡  في الأعلى يميناً \n\nنرجو لك وقتاً نافعاً ودعوة منك خالصة \nمع تحيات فريق عمل تطبيقات المسلم ");
 		_fab();
 		_in_app_browse();
 		onclick = 0;
@@ -1971,23 +2030,6 @@ public class SocialMediaActivity extends AppCompatActivity {
 		super.onActivityResult(_requestCode, _resultCode, _data);
 		
 		switch (_requestCode) {
-			case REQ_CD_FP:
-			if (_resultCode == Activity.RESULT_OK) {
-				ArrayList<String> _filePath = new ArrayList<>();
-				if (_data != null) {
-					if (_data.getClipData() != null) {
-						for (int _index = 0; _index < _data.getClipData().getItemCount(); _index++) {
-							ClipData.Item _item = _data.getClipData().getItemAt(_index);
-							_filePath.add(FileUtil.convertUriToFilePath(getApplicationContext(), _item.getUri()));
-						}
-					}
-					else {
-						_filePath.add(FileUtil.convertUriToFilePath(getApplicationContext(), _data.getData()));
-					}
-				}
-			}
-			break;
-			
 			case REQUEST_SELECT_FILE:
 			if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
 				if (uploadMessage == null) return; uploadMessage.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(_resultCode, _data)); uploadMessage = null; }
@@ -2068,7 +2110,10 @@ public class SocialMediaActivity extends AppCompatActivity {
 			telegramGuard.close();
 		}
 		closeMahjoobVideoBridge();
-		unregisterDownloadReceivers();
+		if (downloadController != null) {
+			downloadController.close();
+			downloadController = null;
+		}
 		super.onDestroy();
 		h++;
 		sv.edit().putString("taka", String.valueOf((long)(h)).replace("٠", "0").replace("١", "1").replace("٢", "2").replace("٣", "3").replace("٤", "4").replace("٥", "5").replace("٦", "6").replace("٧", "7").replace("٨", "8").replace("٩", "9")).commit();
@@ -2464,230 +2509,35 @@ public class SocialMediaActivity extends AppCompatActivity {
 	}
 	
 	
-	private boolean isSafeDownloadUrl(String value) {
-		try {
-			Uri uri = Uri.parse(value);
-			return "https".equalsIgnoreCase(uri.getScheme()) && uri.getHost() != null;
-		} catch (Exception e) {
-			return false;
+	private void enqueueDownload(String url, String fileName) {
+		if (Build.VERSION.SDK_INT <= Build.VERSION_CODES.P
+				&& checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE)
+				!= PackageManager.PERMISSION_GRANTED) {
+			pendingDownloadUrl = url;
+			pendingDownloadFileName = fileName;
+			requestPermissions(new String[]{Manifest.permission.WRITE_EXTERNAL_STORAGE},
+					REQUEST_DOWNLOAD_STORAGE);
+			return;
 		}
-	}
 
-	private void registerDownloadReceiver(BroadcastReceiver receiver) {
-		if (receiver == null || downloadReceivers.contains(receiver)) return;
-		IntentFilter filter = new IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE);
-		if (Build.VERSION.SDK_INT >= 33) {
-			registerReceiver(receiver, filter, Context.RECEIVER_NOT_EXPORTED);
-		} else {
-			registerReceiver(receiver, filter);
+		if (downloadController == null) {
+			AmiriFont.makeText(getApplicationContext(), "Download service is unavailable",
+					Toast.LENGTH_SHORT).show();
+			return;
 		}
-		downloadReceivers.add(receiver);
-	}
-
-	private void unregisterDownloadReceivers() {
-		for (BroadcastReceiver receiver : downloadReceivers) {
-			try {
-				unregisterReceiver(receiver);
-			} catch (IllegalArgumentException ignored) {
-			}
-		}
-		downloadReceivers.clear();
+		downloadController.enqueue(url, fileName);
 	}
 
 	public void _download() {
-		imoo.setDownloadListener(new DownloadListener() {
-			    @Override
-			    public void onDownloadStart(String url, String userAgent, String contentDisposition, String mimetype, long contentLength) {
-					if (!isSafeDownloadUrl(url)) return;
-				        DownloadManager.Request request = new DownloadManager.Request(Uri.parse(url));
-				        request.setTitle(URLUtil.guessFileName(url, contentDisposition, mimetype));
-				        request.setDescription("Downloading file...");
-				        request.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
-				        request.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, URLUtil.guessFileName(url, contentDisposition, mimetype));
-				
-				        DownloadManager dm = (DownloadManager) getSystemService(DOWNLOAD_SERVICE);
-				        dm.enqueue(request);
-				
-				        AmiriFont.makeText(getApplicationContext(), "Downloading...", Toast.LENGTH_SHORT).show();
-						registerDownloadReceiver(onComplete_imoo);
-				    }
-			
-			    BroadcastReceiver onComplete_imoo = new BroadcastReceiver() {
-				        @Override
-				        public void onReceive(Context context, Intent intent) {
-					            AmiriFont.makeText(getApplicationContext(), "Downloading Complete", Toast.LENGTH_SHORT).show();
-					        }
-				    };
-		});
-		
-		whats.setDownloadListener(new DownloadListener() {
-			    @Override
-			    public void onDownloadStart(String url, String userAgent, String contentDisposition, String mimetype, long contentLength) {
-					if (!isSafeDownloadUrl(url)) return;
-				        DownloadManager.Request request = new DownloadManager.Request(Uri.parse(url));
-				        request.setTitle(URLUtil.guessFileName(url, contentDisposition, mimetype));
-				        request.setDescription("Downloading file...");
-				        request.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
-				        request.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, URLUtil.guessFileName(url, contentDisposition, mimetype));
-				
-				        DownloadManager dm = (DownloadManager) getSystemService(DOWNLOAD_SERVICE);
-				        dm.enqueue(request);
-				
-				        AmiriFont.makeText(getApplicationContext(), "Downloading...", Toast.LENGTH_SHORT).show();
-						registerDownloadReceiver(onComplete_whats);
-				    }
-			
-			    BroadcastReceiver onComplete_whats = new BroadcastReceiver() {
-				        @Override
-				        public void onReceive(Context context, Intent intent) {
-					            AmiriFont.makeText(getApplicationContext(), "Downloading Complete", Toast.LENGTH_SHORT).show();
-					        }
-				    };
-		});
-		
-		twitt.setDownloadListener(new DownloadListener() {
-			    @Override
-			    public void onDownloadStart(String url, String userAgent, String contentDisposition, String mimetype, long contentLength) {
-					if (!isSafeDownloadUrl(url)) return;
-				        DownloadManager.Request request = new DownloadManager.Request(Uri.parse(url));
-				        request.setTitle(URLUtil.guessFileName(url, contentDisposition, mimetype));
-				        request.setDescription("Downloading file...");
-				        request.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
-				        request.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, URLUtil.guessFileName(url, contentDisposition, mimetype));
-				
-				        DownloadManager dm = (DownloadManager) getSystemService(DOWNLOAD_SERVICE);
-				        dm.enqueue(request);
-				
-				        AmiriFont.makeText(getApplicationContext(), "Downloading...", Toast.LENGTH_SHORT).show();
-						registerDownloadReceiver(onComplete_twitt);
-				    }
-			
-			    BroadcastReceiver onComplete_twitt = new BroadcastReceiver() {
-				        @Override
-				        public void onReceive(Context context, Intent intent) {
-					            AmiriFont.makeText(getApplicationContext(), "Downloading Complete", Toast.LENGTH_SHORT).show();
-					        }
-				    };
-		});
-		
-		insta.setDownloadListener(new DownloadListener() {
-			    @Override
-			    public void onDownloadStart(String url, String userAgent, String contentDisposition, String mimetype, long contentLength) {
-					if (!isSafeDownloadUrl(url)) return;
-				        DownloadManager.Request request = new DownloadManager.Request(Uri.parse(url));
-				        request.setTitle(URLUtil.guessFileName(url, contentDisposition, mimetype));
-				        request.setDescription("Downloading file...");
-				        request.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
-				        request.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, URLUtil.guessFileName(url, contentDisposition, mimetype));
-				
-				        DownloadManager dm = (DownloadManager) getSystemService(DOWNLOAD_SERVICE);
-				        dm.enqueue(request);
-				
-				        AmiriFont.makeText(getApplicationContext(), "Downloading...", Toast.LENGTH_SHORT).show();
-						registerDownloadReceiver(onComplete_insta);
-				    }
-			
-			    BroadcastReceiver onComplete_insta = new BroadcastReceiver() {
-				        @Override
-				        public void onReceive(Context context, Intent intent) {
-					            AmiriFont.makeText(getApplicationContext(), "Downloading Complete", Toast.LENGTH_SHORT).show();
-					        }
-				    };
-		});
-		
-		Facebook.setDownloadListener(new DownloadListener() {
-			    @Override
-			    public void onDownloadStart(String url, String userAgent, String contentDisposition, String mimetype, long contentLength) {
-					if (!isSafeDownloadUrl(url)) return;
-				        DownloadManager.Request request = new DownloadManager.Request(Uri.parse(url));
-				        request.setTitle(URLUtil.guessFileName(url, contentDisposition, mimetype));
-				        request.setDescription("Downloading file...");
-				        request.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
-				        request.setDestinationInExternalPublicDir(
-				                Environment.DIRECTORY_DOWNLOADS,
-				                URLUtil.guessFileName(url, contentDisposition, mimetype)
-				        );
-				
-				        DownloadManager dm = (DownloadManager) getSystemService(DOWNLOAD_SERVICE);
-				        dm.enqueue(request);
-				
-				        AmiriFont.makeText(getApplicationContext(), "Downloading...", Toast.LENGTH_SHORT).show();
-						registerDownloadReceiver(onComplete_Facebook);
-				    }
-			
-			    BroadcastReceiver onComplete_Facebook = new BroadcastReceiver() {
-				        @Override
-				        public void onReceive(Context context, Intent intent) {
-					            AmiriFont.makeText(getApplicationContext(), "Downloading Complete", Toast.LENGTH_SHORT).show();
-					        }
-				    };
-		});
-		
-		Youtube.setDownloadListener(new DownloadListener() {
-			    @Override
-			    public void onDownloadStart(String url, String userAgent, String contentDisposition, String mimetype, long contentLength) {
-					if (!isSafeDownloadUrl(url)) return;
-				        DownloadManager.Request request = new DownloadManager.Request(Uri.parse(url));
-				        request.setTitle(URLUtil.guessFileName(url, contentDisposition, mimetype));
-				        request.setDescription("Downloading file...");
-				        request.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
-				        request.setDestinationInExternalPublicDir(
-				                Environment.DIRECTORY_DOWNLOADS,
-				                URLUtil.guessFileName(url, contentDisposition, mimetype)
-				        );
-				
-				        DownloadManager dm = (DownloadManager) getSystemService(DOWNLOAD_SERVICE);
-				        dm.enqueue(request);
-				
-				        AmiriFont.makeText(getApplicationContext(), "Downloading...", Toast.LENGTH_SHORT).show();
-						registerDownloadReceiver(onComplete_Youtube);
-				    }
-			
-			    BroadcastReceiver onComplete_Youtube = new BroadcastReceiver() {
-				        @Override
-				        public void onReceive(Context context, Intent intent) {
-					            AmiriFont.makeText(getApplicationContext(), "Downloading Complete", Toast.LENGTH_SHORT).show();
-					        }
-				    };
-		});
-		
+		downloadController = new WebViewDownloadController(this);
+		downloadController.attach(imoo, true, this::enqueueDownload);
+		downloadController.attach(whats, true, this::enqueueDownload);
+		downloadController.attach(twitt, true, this::enqueueDownload);
+		downloadController.attach(insta, true, this::enqueueDownload);
+		downloadController.attach(Facebook, true, this::enqueueDownload);
+		downloadController.attach(Youtube, true, this::enqueueDownload);
 		webview1.getSettings().setJavaScriptEnabled(true);
-		
-		webview1.setDownloadListener(new DownloadListener() {
-			    @Override
-			    public void onDownloadStart(String url, String userAgent,
-			                                String contentDisposition,
-			                                String mimetype,
-			                                long contentLength) {
-				
-				        String fileName = URLUtil.guessFileName(url, contentDisposition, mimetype);
-				
-				        if (url.startsWith("blob")) {
-				            AmiriFont.makeText(getApplicationContext(), "تنزيل blob غير متاح لأسباب أمنية", Toast.LENGTH_SHORT).show();
-				        } else if (isSafeDownloadUrl(url)) {
-					            // 👇 ده الجزء العادي للـ http/https
-					            DownloadManager.Request request =
-					                    new DownloadManager.Request(Uri.parse(url));
-					
-					            request.setTitle(fileName);
-					            request.setDescription("Downloading file...");
-					            request.setNotificationVisibility(
-					                    DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
-					            request.setDestinationInExternalPublicDir(
-					                    Environment.DIRECTORY_DOWNLOADS,
-					                    fileName);
-					
-					            DownloadManager dm =
-					                    (DownloadManager) getSystemService(DOWNLOAD_SERVICE);
-					
-					            dm.enqueue(request);
-					
-					            AmiriFont.makeText(getApplicationContext(),
-					                    "Downloading...", Toast.LENGTH_SHORT).show();
-					        }
-				    }
-		});
-		
+		downloadController.attach(webview1, true, this::enqueueDownload);
 	}
 	
 	
@@ -3051,28 +2901,6 @@ public class SocialMediaActivity extends AppCompatActivity {
 	}
 	
 	
-	public void _addContact(final String _name, final String _phone) {
-		if (!names.contains(":".concat(_name.concat(":")))) {
-			{
-				HashMap<String, Object> _item = new HashMap<>();
-				_item.put("name", _name.trim());
-				contacts.add(_item);
-			}
-			
-			contacts.get((int)contacts.size() - 1).put("phone", _phone);
-			names = names.concat(_name.concat(":"));
-		}
-	}
-	
-	
-	public void _getAllContacts() {
-		android.database.Cursor c = getContentResolver().query(android.provider.ContactsContract.CommonDataKinds.Phone.CONTENT_URI, new String[] {android.provider.ContactsContract.CommonDataKinds.Phone._ID, android.provider.ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME, android.provider.ContactsContract.CommonDataKinds.Phone.NUMBER}, null, null, android.provider.ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME + " ASC");
-		while(c.moveToNext()) {
-			_addContact(c.getString(1), c.getString(2));
-		}
-	}
-	
-	
 	public void _in_app_browse() {
 		getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR);
 						getWindow().setStatusBarColor(0xFFFFFFFF);
@@ -3080,34 +2908,15 @@ public class SocialMediaActivity extends AppCompatActivity {
 		imageview11.setColorFilter(0xFF2196F3, PorterDuff.Mode.MULTIPLY);
 		imageview12.setColorFilter(0xFF2196F3, PorterDuff.Mode.MULTIPLY);
 		edittext3.setLines(1);
-		/*
-
-DO NOT FORGET TO ADD THE PERMISSION TO THE MANIFEST TO RUN THIS APP, YOU CAN USE APK EDITOR AND ADD THIS TO THE MANIFEST:
-
-<uses-permission android:name="android.permission.READ_CONTACTS"/>
-
-*/
-		// Please to do not put write/read block or any blocks/components which will ask for more manifest permissions in MainActivity to prevent double/clone onRequestPermissionsResult() error
-		// Checking the read_contact permission
-		
-		if (checkSelfPermission(android.Manifest.permission.READ_CONTACTS) == android.content.pm.PackageManager.PERMISSION_DENIED) {
-			
-			requestPermissions(new String[] {android.Manifest.permission.READ_CONTACTS}, 9090);
-			
-		} else {
-			names = ":";
-			try {
-					 String data = getIntent().getStringExtra("data");
-					if (data == null) data = getIntent().getDataString();
-					if (isSafeDownloadUrl(data)) {
-						webview1.loadUrl(data);
-					}
+		names = ":";
+		try {
+			String data = getIntent().getStringExtra("data");
+			if (data == null) data = getIntent().getDataString();
+			if (WebViewDownloadController.isSafeDownloadUrl(data)) {
+				webview1.loadUrl(data);
 			}
-			catch(Exception e) {
-					  
-			}
-			
-			
+		} catch (Exception e) {
+			Log.w("MuslimMedia", "Unable to open the incoming link", e);
 		}
 		swiperefreshlayout1.setOnRefreshListener(new SwipeRefreshLayout.OnRefreshListener() {
 			@Override
@@ -4033,15 +3842,108 @@ DO NOT FORGET TO ADD THE PERMISSION TO THE MANIFEST TO RUN THIS APP, YOU CAN USE
 	public void _intent_filter() {
 		if (getIntent().hasExtra("data")) {
 			String sharedUrl = getIntent().getStringExtra("data");
-			if (TelegramGuard.isTelegramUrl(sharedUrl)) {
-				openTelegramWeb(TelegramGuard.getTelegramWebUrl(sharedUrl));
-				return;
-			}
-			safhaweb.setVisibility(View.GONE);
-			mainlist.setVisibility(View.GONE);
-			in_app_browser.setVisibility(View.VISIBLE);
-			edittext3.setText(sharedUrl);
+			routeIncomingUrl(sharedUrl);
+		} else {
+			routeIncomingUrl(getIntent().getDataString());
 		}
+	}
+
+	private void routeIncomingUrl(Intent intent) {
+		if (intent == null) return;
+		String value = intent.getStringExtra("data");
+		if (value == null) value = intent.getDataString();
+		if (value == null && Intent.ACTION_SEND.equals(intent.getAction())) {
+			CharSequence text = intent.getCharSequenceExtra(Intent.EXTRA_TEXT);
+			value = text == null ? null : text.toString();
+		}
+		if (value != null) routeIncomingUrl(value);
+	}
+
+	private void routeIncomingUrl(String value) {
+		if (!LinkRouter.isSafeHttpUrl(value)) return;
+		final String url = value.trim();
+		switch (LinkRouter.destinationFor(url)) {
+			case YOUTUBE:
+				Intent youtube = new Intent(this,
+						com.MuslimMedia.ans.youtube.SawnYoutubeActivity.class);
+				youtube.putExtra(com.MuslimMedia.ans.youtube.SawnYoutubeActivity.EXTRA_URL, url);
+				startActivity(youtube);
+				break;
+			case FACEBOOK:
+				showPlatformView(Facebook);
+				Facebook.loadUrl(url);
+				break;
+			case INSTAGRAM:
+				showPlatformView(insta);
+				insta.loadUrl(url);
+				break;
+			case X:
+				showPlatformView(twitt);
+				twitt.loadUrl(url);
+				break;
+			case WHATSAPP:
+				showPlatformView(whats);
+				whats.loadUrl(normalizeWhatsAppUrl(url));
+				break;
+			case TELEGRAM:
+				openTelegramWeb(TelegramGuard.getTelegramWebUrl(url));
+				break;
+			default:
+				showGenericBrowserSearch(url);
+				break;
+		}
+	}
+
+	private void showPlatformView(WebView view) {
+		mainlist.setVisibility(View.GONE);
+		in_app_browser.setVisibility(View.GONE);
+		safhaweb.setVisibility(View.VISIBLE);
+		Facebook.setVisibility(view == Facebook ? View.VISIBLE : View.GONE);
+		Youtube.setVisibility(view == Youtube ? View.VISIBLE : View.GONE);
+		insta.setVisibility(view == insta ? View.VISIBLE : View.GONE);
+		twitt.setVisibility(view == twitt ? View.VISIBLE : View.GONE);
+		whats.setVisibility(view == whats ? View.VISIBLE : View.GONE);
+		imoo.setVisibility(view == imoo ? View.VISIBLE : View.GONE);
+	}
+
+	private String normalizeWhatsAppUrl(String url) {
+		Uri uri = Uri.parse(url);
+		if (uri.getHost() == null) return "https://web.whatsapp.com/";
+		if ("wa.me".equalsIgnoreCase(uri.getHost())
+				|| uri.getHost().toLowerCase(java.util.Locale.ROOT).endsWith(".wa.me")) {
+			return "https://api.whatsapp.com" + uri.getPath()
+					+ (uri.getEncodedQuery() == null ? "" : "?" + uri.getEncodedQuery());
+		}
+		return url;
+	}
+
+	private void showGenericBrowserSearch(String url) {
+		mainlist.setVisibility(View.GONE);
+		safhaweb.setVisibility(View.GONE);
+		in_app_browser.setVisibility(View.VISIBLE);
+		edittext3.setText(url);
+		edittext5.setText(url);
+		edittext3.requestFocus();
+		SketchwareUtil.showMessage(getApplicationContext(),
+				"اضغط زر البحث لفتح الرابط داخل الفلترة");
+	}
+
+	private boolean routeWebViewLink(WebView source, String url) {
+		if (!LinkRouter.isSafeHttpUrl(url)) return false;
+		LinkRouter.Destination destination = LinkRouter.destinationFor(url);
+		if (destination == LinkRouter.Destination.BROWSER) {
+			showGenericBrowserSearch(url);
+			return true;
+		}
+		if ((source == Facebook && destination == LinkRouter.Destination.FACEBOOK)
+				|| (source == insta && destination == LinkRouter.Destination.INSTAGRAM)
+				|| (source == twitt && destination == LinkRouter.Destination.X)
+				|| (source == whats && destination == LinkRouter.Destination.WHATSAPP)
+				|| (source == imoo && destination == LinkRouter.Destination.TELEGRAM)) {
+			return false;
+		}
+		routeIncomingUrl(url);
+		return true;
 	}
 	
 	

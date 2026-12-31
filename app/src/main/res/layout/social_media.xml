@@ -51,6 +51,15 @@
 								android:layout_gravity="center_horizontal|center_vertical"
 								android:layout_weight="1" />
 							<ImageView
+								android:id="@+id/download_center_button"
+								android:layout_width="50dp"
+								android:layout_height="50dp"
+								android:padding="12dp"
+								android:src="@drawable/ic_sawn_play"
+								android:background="@drawable/bg_icon_btn"
+								android:contentDescription="مركز التحميلات"
+								android:scaleType="fitCenter" />
+							<ImageView
 								android:id="@+id/imageview9"
 								android:layout_width="50dp"
 								android:layout_height="50dp"
