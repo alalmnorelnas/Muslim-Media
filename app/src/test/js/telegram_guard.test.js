@@ -14,13 +14,33 @@ async function visibilityMessages(
   pathname = "/a/",
   hash = "",
   homeSelector = "",
-  conversationSelector = ""
+  conversationSelector = "",
+  globalTitleSelector = "",
+  observedChannelRequests = []
 ) {
   const messages = [];
+  let onNativeMessage;
+  const globalTitle = {
+    innerText: "Account",
+    textContent: "Account",
+    closest() {
+      return { querySelector() { return null; } };
+    },
+    parentElement: { querySelector() { return null; } }
+  };
   const nativeBridge = {
-    addEventListener() {},
+    addEventListener(_type, listener) {
+      onNativeMessage = listener;
+    },
     postMessage(value) {
-      messages.push(JSON.parse(value));
+      const message = JSON.parse(value);
+      messages.push(message);
+      if (message.type === "channel") {
+        observedChannelRequests.push(message);
+        setTimeout(() => onNativeMessage({
+          data: JSON.stringify({ id: message.id, result: { allowed: true } })
+        }), 0);
+      }
     }
   };
   const document = {
@@ -29,7 +49,8 @@ async function visibilityMessages(
     querySelector(selector) {
       return authenticationSelector && selector.includes(authenticationSelector)
         || homeSelector && selector.includes(homeSelector)
-        || conversationSelector && selector.includes(conversationSelector) ? {} : null;
+        || conversationSelector && selector.includes(conversationSelector) ? {}
+        : globalTitleSelector === selector ? globalTitle : null;
     },
     querySelectorAll() {
       return [];
@@ -99,6 +120,26 @@ test("keeps a chat list blocked while an active conversation awaits channel revi
   assert.deepEqual(await visibilityMessages(
     null, "", "/k/", "", ".chat-list", ".messages-container"
   ), [true, true]);
+});
+
+test("keeps a chat list blocked while a peer route is still loading", async () => {
+  assert.deepEqual(await visibilityMessages(null, "", "/k/", "#@channel", ".chat-list"), [true, true]);
+});
+
+test("does not treat a global top-bar account title as an active channel", async () => {
+  const channelRequests = [];
+  assert.deepEqual(await visibilityMessages(
+    null, "", "/k/", "", ".chat-list", "", ".topbar .user-title", channelRequests
+  ), [true, false]);
+  assert.equal(channelRequests.length, 0);
+});
+
+test("reviews a top-bar peer title when an active conversation is present", async () => {
+  const channelRequests = [];
+  assert.deepEqual(await visibilityMessages(
+    null, "", "/k/", "", "", ".messages-container", ".topbar .user-title", channelRequests
+  ), [true, true, false]);
+  assert.equal(channelRequests.length, 1);
 });
 
 test("keeps unidentified peer fragments blocked", async () => {

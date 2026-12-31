@@ -83,6 +83,7 @@ public final class TelegramGuard {
 	private volatile long lastBlankDiagnosticAt;
 	private volatile int blankRecoveryAttempt;
 	private volatile long lastRecoveryActionAt;
+	private volatile String lastModerationStage = "idle";
 	private boolean recoveryProbeScheduled;
 	private Runnable recoveryProbeRetry;
 
@@ -186,8 +187,8 @@ public final class TelegramGuard {
 				+ "scriptCount:document.scripts?document.scripts.length:0,"
 				+ "auth:!!document.querySelector('.auth-pages,.auth-page,.login-form,.phone-input,"
 				+ ".qr-container,input[type=\\\"tel\\\"]'),"
-				+ "conversation:!!document.querySelector('.topbar,.chat-info-container,"
-				+ ".messages-container,.messages-list,.bubbles')});})()",
+				+ "conversation:!!document.querySelector('.messages-container,.messages-list,"
+				+ ".bubbles,.bubbles-inner,.MessageList')});})()",
 				value -> {
 					String snapshot = value == null ? "{}" : value;
 					String url = safeTelegramUrl(telegramWebView.getUrl());
@@ -196,6 +197,7 @@ public final class TelegramGuard {
 							"تشخيص Telegram/WebView",
 							"URL=" + url + "\nSnapshot=" + snapshot
 									+ "\nBridge=" + bridgeAvailable
+									+ "\nModerationStage=" + lastModerationStage
 									+ "\nRecoveryAttempt=" + blankRecoveryAttempt
 									+ "\nLastRecoveryActionElapsedMs=" + lastRecoveryActionAt,
 							"انسخ التقرير أو شاركه كاملًا. جرى حذف query وfragment ومعرّفات القنوات.");
@@ -211,10 +213,12 @@ public final class TelegramGuard {
 				+ "var path=(location.pathname||'').toLowerCase();"
 				+ "var hash=String(location.hash||'');"
 				+ "var peer=false;"
+				+ "var activeConversation=!!document.querySelector("
+				+ "\".messages-container,.messages-list,.bubbles,.bubbles-inner,.MessageList\");"
 				+ "var peerSelectors=['.chat-info .peer-title','.chat-info-container .peer-title',"
 				+ "'.profile-content .peer-title','#column-center .chat-info .peer-title',"
 				+ "'.topbar .user-title','.ChatInfo .peer-title','[data-testid=\"chat-info\"] .peer-title'];"
-				+ "for(var i=0;i<peerSelectors.length;i++){var node=document.querySelector(peerSelectors[i]);"
+				+ "for(var i=0;activeConversation&&i<peerSelectors.length;i++){var node=document.querySelector(peerSelectors[i]);"
 				+ "if(node&&(node.innerText||node.textContent||'').trim()){peer=true;break;}}"
 				+ "var auth=document.querySelector("
 				+ "\".auth-pages,.auth-page,.authPages,.authPage,.page-auth,.auth-form,"
@@ -461,8 +465,12 @@ public final class TelegramGuard {
 				String state = input.has("state") ? input.get("state").getAsString() : "unknown";
 				String snapshot = input.toString();
 				CrashReporter.breadcrumb("Telegram diagnostic: " + state);
-				recordDiagnostic(state, snapshot,
-						"لقطة WebView من الصفحة التي ظهرت حالتها غير معروفة.");
+				if (state.startsWith("channel-")) {
+					lastModerationStage = state;
+				} else {
+					recordDiagnostic(state, snapshot,
+							"لقطة WebView من الصفحة التي ظهرت حالتها غير معروفة.");
+				}
 				return;
 			}
 			String operation = "search".equals(type) ? "search"
@@ -476,6 +484,7 @@ public final class TelegramGuard {
 			if ("search".equals(operation)) {
 				payload.addProperty("query", input.has("query") ? input.get("query").getAsString() : "");
 			} else {
+				lastModerationStage = "channel-request-received";
 				payload.addProperty("channelId", input.has("channelId") ? input.get("channelId").getAsString() : "");
 				payload.addProperty("name", input.has("name") ? input.get("name").getAsString() : "");
 				payload.addProperty("avatarUrl", input.has("avatarUrl") ? input.get("avatarUrl").getAsString() : "");
@@ -506,9 +515,18 @@ public final class TelegramGuard {
 				JsonObject result;
 				try {
 					if (!isConfigured() || getIdentity().isEmpty()) {
+						lastModerationStage = "moderation-not-configured";
 						throw new IOException("Telegram moderation service is not configured");
 					}
-					String token = getFirebaseIdToken();
+					lastModerationStage = "firebase-auth-started";
+					String token;
+					try {
+						token = getFirebaseIdToken();
+					} catch (IOException failure) {
+						lastModerationStage = "firebase-auth-failed";
+						throw failure;
+					}
+					lastModerationStage = "firebase-auth-succeeded";
 					String endpoint = BuildConfig.TELEGRAM_GUARD_ENDPOINT.trim();
 					if (endpoint.endsWith("/")) {
 						endpoint = endpoint.substring(0, endpoint.length() - 1);
@@ -518,11 +536,21 @@ public final class TelegramGuard {
 							.header("Authorization", "Bearer " + token)
 							.post(RequestBody.create(GSON.toJson(payload), JSON))
 							.build();
+					lastModerationStage = "worker-request-sent";
 					try (Response response = client.newCall(httpRequest).execute()) {
 						if (!response.isSuccessful() || response.body() == null) {
-							throw new IOException("Telegram moderation request failed: HTTP " + response.code());
+							lastModerationStage = "worker-http-" + response.code();
+							throw new IOException("Telegram moderation request failed");
 						}
-						result = JsonParser.parseString(response.body().string()).getAsJsonObject();
+						try {
+							result = JsonParser.parseString(response.body().string()).getAsJsonObject();
+						} catch (RuntimeException invalidResponse) {
+							lastModerationStage = "worker-invalid-response";
+							throw invalidResponse;
+						}
+						String status = result.has("status") && result.get("status").isJsonPrimitive()
+								? result.get("status").getAsString() : "unknown";
+						lastModerationStage = "worker-result-" + status;
 					}
 				} catch (Exception failure) {
 					result = new JsonObject();

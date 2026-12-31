@@ -70,6 +70,12 @@
     ];
   }
 
+  function hasActiveConversation() {
+    return !!document.querySelector(
+      ".messages-container,.messages-list,.bubbles,.bubbles-inner,.MessageList"
+    );
+  }
+
   function isAuthenticationScreen() {
     if (document.querySelector(
       ".auth-pages,.auth-page,.authPages,.authPage,.page-auth,.auth-form,"
@@ -94,6 +100,7 @@
   }
 
   function getPeer() {
+    if (!hasActiveConversation()) return null;
     const title = channelSelectors().map(selector => document.querySelector(selector))
       .find(node => node && (node.innerText || node.textContent).trim());
     if (!title) return null;
@@ -150,19 +157,28 @@
 
   function makeRequest(method, args) {
     return new Promise(resolve => {
-      if (!nativeBridge || typeof nativeBridge.postMessage !== "function") return resolve(null);
+      if (!nativeBridge || typeof nativeBridge.postMessage !== "function") {
+        sendNative("diagnostic", { state: "channel-bridge-missing" });
+        resolve(null);
+        return;
+      }
       const id = "tg_" + (++serial) + "_" + Date.now();
       const timer = setTimeout(() => {
         pending.delete(id);
+        sendNative("diagnostic", { state: "channel-request-timeout" });
         resolve(null);
       }, 25000);
       pending.set(id, result => {
         clearTimeout(timer);
         resolve(result);
       });
+      if (method === "channel") {
+        sendNative("diagnostic", { state: "channel-request-sent" });
+      }
       if (!sendNative(method, Object.assign({ id }, args))) {
         clearTimeout(timer);
         pending.delete(id);
+        sendNative("diagnostic", { state: "channel-bridge-missing" });
         resolve(null);
       }
     });
@@ -245,7 +261,8 @@
       const conversation = document.querySelector(
         ".chat-info-container,.messages-container,.messages-list,.bubbles,.bubbles-inner,.MessageList"
       );
-      const state = home && !conversation ? "home" : "unknown";
+      const routeHash = String(location.hash || "");
+      const state = home && !conversation && !routeHash ? "home" : "unknown";
       if (state === "home") {
         if (checkingPeer) {
           scanGeneration++;
@@ -259,7 +276,6 @@
         return;
       }
       const routePath = String(location.pathname || "").toLowerCase();
-      const routeHash = String(location.hash || "");
       const hasLoginHash = !routeHash
         || /^#\/?(login|auth|qr|phone)(?:[/?].*)?$/i.test(routeHash);
       const telegramLoginRoute = (routePath === "/" || /^\/(a|k)\/?$/.test(routePath))
