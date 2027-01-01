@@ -66,6 +66,7 @@ import com.MuslimMedia.ans.media.WebMediaBridge;
 import com.MuslimMedia.ans.session.SessionManager;
 import com.MuslimMedia.ans.mahjoob.MahjoobVideoBridge;
 import com.MuslimMedia.ans.ui.AppTheme;
+import com.MuslimMedia.ans.ui.ModernSettingsActivity;
 import com.MuslimMedia.ans.ui.ThemeManager;
 import java.io.*;
 import java.text.*;
