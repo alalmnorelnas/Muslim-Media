@@ -63,6 +63,7 @@ import com.MuslimMedia.ans.mahjoob.MahjoobImageInterceptor;
 import com.MuslimMedia.ans.mahjoob.MahjoobSettings;
 import com.MuslimMedia.ans.media.AppMediaController;
 import com.MuslimMedia.ans.media.WebMediaBridge;
+import com.MuslimMedia.ans.session.SessionManager;
 import com.MuslimMedia.ans.mahjoob.MahjoobVideoBridge;
 import com.MuslimMedia.ans.ui.AppTheme;
 import com.MuslimMedia.ans.ui.ThemeManager;
@@ -266,6 +267,8 @@ public class SocialMediaActivity extends AppCompatActivity {
 	private WebMediaBridge webMediaBridge;
 	private boolean socialPipActive;
 	private AppMediaController.Delegate webMediaDelegate;
+	private SessionManager sessionManager;
+	private boolean sessionExpiredShown;
 	
 	@Override
 	protected void onCreate(Bundle _savedInstanceState) {
@@ -503,6 +506,8 @@ public class SocialMediaActivity extends AppCompatActivity {
 		fab_enable_image = findViewById(R.id.fab_enable_image);
 		fabBlurToggle = findViewById(R.id.fab_blur_toggle);
 		sv = getSharedPreferences("sv", Activity.MODE_PRIVATE);
+		sessionManager = new SessionManager(sv);
+		sessionManager.ensureInitialized();
 		MahjoobSettings.Mode savedMahjoobMode = MahjoobSettings.readMode(sv);
 		mahjoobModeGroup.check(getMahjoobModeButtonId(savedMahjoobMode));
 		mahjoobStrictSwitch.setChecked(MahjoobSettings.readStrict(sv));
@@ -958,7 +963,7 @@ public class SocialMediaActivity extends AppCompatActivity {
 			@Override
 			public void onClick(View _view) {
 				lf = Calendar.getInstance();
-				sv.edit().putString("tim1", new SimpleDateFormat("HHmm").format(lf.getTime()).replace("٠", "0").replace("١", "1").replace("٢", "2").replace("٣", "3").replace("٤", "4").replace("٥", "5").replace("٦", "6").replace("٧", "7").replace("٨", "8").replace("٩", "9")).commit();
+					if (sessionManager != null) sessionManager.startNewSession();
 				oo.cancel();
 				finishAffinity();
 			}
@@ -967,35 +972,7 @@ public class SocialMediaActivity extends AppCompatActivity {
 		button7.setOnClickListener(new View.OnClickListener() {
 			@Override
 			public void onClick(View _view) {
-				if (onclick == 0) {
-					linear3.setVisibility(View.GONE);
-					linear4.setVisibility(View.GONE);
-					linear5.setVisibility(View.GONE);
-					nointernet.setVisibility(View.GONE);
-					vscroll1.setVisibility(View.VISIBLE);
-					ofo.setVisibility(View.VISIBLE);
-					onclick++;
-				}
-				else {
-					if (Double.parseDouble(sv.getString("olpo", "0")) > Double.parseDouble(sv.getString("glsa", "0"))) {
-						linear3.setVisibility(View.GONE);
-						linear4.setVisibility(View.GONE);
-						safhaweb.setVisibility(View.GONE);
-						linear5.setVisibility(View.GONE);
-						vscroll1.setVisibility(View.VISIBLE);
-						ofo.setVisibility(View.VISIBLE);
-						textview4.setVisibility(View.VISIBLE);
-						SketchwareUtil.showMessage(getApplicationContext(), "انتهت الجلسات المتاحه لليوم \nعاود فتح التطبيق غداً ");
-					}
-					else {
-						ofo.setVisibility(View.GONE);
-						linear3.setVisibility(View.VISIBLE);
-						linear4.setVisibility(View.VISIBLE);
-						linear5.setVisibility(View.VISIBLE);
-						vscroll1.setVisibility(View.GONE);
-					}
-					onclick = 0;
-				}
+				showHomeOnce();
 			}
 		});
 		
@@ -1009,9 +986,10 @@ public class SocialMediaActivity extends AppCompatActivity {
 					public void onClick(DialogInterface _dialog, int _which) {
 						linear6.setVisibility(View.VISIBLE);
 						linear7.setVisibility(View.VISIBLE);
-						sv.edit().putString("timtom", "0").commit();
-						sv.edit().putString("glsa", "2").commit();
-						SketchwareUtil.showMessage(getApplicationContext(), "اتق الله  ");
+						if (sessionManager == null) sessionManager = new SessionManager(sv);
+						sessionManager.reset24HourWindowNow();
+						sessionExpiredShown = false;
+						SketchwareUtil.showMessage(getApplicationContext(), "تمت إعادة تعيين الجلسات والوقت");
 					}
 				});
 				d.setNegativeButton("لا", new DialogInterface.OnClickListener() {
@@ -1047,6 +1025,9 @@ public class SocialMediaActivity extends AppCompatActivity {
 					sv.edit().putString("hali", edittext1.getText().toString().replace("٠", "0").replace("١", "1").replace("٢", "2").replace("٣", "3").replace("٤", "4").replace("٥", "5").replace("٦", "6").replace("٧", "7").replace("٨", "8").replace("٩", "9")).commit();
 					linear6.setVisibility(View.GONE);
 					sv.edit().putString("oiio", "lll").commit();
+					if (sessionManager == null) sessionManager = new SessionManager(sv);
+					sessionManager.startNewSession();
+					sessionExpiredShown = false;
 				}
 				else {
 					SketchwareUtil.showMessage(getApplicationContext(), "قم بإدخال مدة الجلسة أولاً ");
@@ -1072,6 +1053,9 @@ public class SocialMediaActivity extends AppCompatActivity {
 							last5.setText("هذه الجلسة رقم   ".concat(sv.getString("olpo", "").concat("  من أصل    ".concat(sv.getString("glsa", "").concat("   جلسات .")))));
 							sv.edit().putString("bthp", "bnb").commit();
 							linear7.setVisibility(View.GONE);
+							if (sessionManager == null) sessionManager = new SessionManager(sv);
+							sessionManager.reset24HourWindowNow();
+							sessionExpiredShown = false;
 						}
 						else {
 							SketchwareUtil.showMessage(getApplicationContext(), "قم بإدخال عدد جلسة واحدة فأكثر ");
@@ -1887,7 +1871,8 @@ public class SocialMediaActivity extends AppCompatActivity {
 		ofo.setVisibility(View.GONE);
 		// تسجيل الوقت عند فتح التطبيق 
 		tim = Calendar.getInstance();
-		sv.edit().putString("tim1", new SimpleDateFormat("HHmm").format(tim.getTime()).replace("٠", "0").replace("١", "1").replace("٢", "2").replace("٣", "3").replace("٤", "4").replace("٥", "5").replace("٦", "6").replace("٧", "7").replace("٨", "8").replace("٩", "9")).commit();
+		if (sessionManager == null) sessionManager = new SessionManager(sv);
+		sessionManager.ensureInitialized();
 		// الوظائف التي تعمل في الخلفية 
 		// حساب الوقت الذي مر من الجلسة 
 		moda = new TimerTask() {
@@ -1896,21 +1881,7 @@ public class SocialMediaActivity extends AppCompatActivity {
 				runOnUiThread(new Runnable() {
 					@Override
 					public void run() {
-						lf = Calendar.getInstance();
-						timer.setText("تبقى  ".concat(String.valueOf((long)(Double.parseDouble(sv.getString("hali", "0")) - (Double.parseDouble(new SimpleDateFormat("HHmm").format(lf.getTime()).replace("٠", "0").replace("١", "1").replace("٢", "2").replace("٣", "3").replace("٤", "4").replace("٥", "5").replace("٦", "6").replace("٧", "7").replace("٨", "8").replace("٩", "9")) - Double.parseDouble(sv.getString("tim1", "0"))))).concat("    دقيقة من أصل   ".concat(sv.getString("hali", "")))));
-						sv.edit().putString("totaltimeofglsat", String.valueOf((long)(Double.parseDouble(sv.getString("totaltimeofglsa", "0").replace("٠", "0").replace("١", "1").replace("٢", "2").replace("٣", "3").replace("٤", "4").replace("٥", "5").replace("٦", "6").replace("٧", "7").replace("٨", "8").replace("٩", "9")) + (Double.parseDouble(new SimpleDateFormat("HHmm").format(lf.getTime()).replace("٠", "0").replace("١", "1").replace("٢", "2").replace("٣", "3").replace("٤", "4").replace("٥", "5").replace("٦", "6").replace("٧", "7").replace("٨", "8").replace("٩", "9")) - Double.parseDouble(sv.getString("tim1", "0")))))).commit();
-						textview2.setText(String.valueOf((long)(Double.parseDouble(sv.getString("totaltimeofglsat", "0").replace("٠", "0").replace("١", "1").replace("٢", "2").replace("٣", "3").replace("٤", "4").replace("٥", "5").replace("٦", "6").replace("٧", "7").replace("٨", "8").replace("٩", "9")))).concat("   دقيقة. "));
-						if ((Double.parseDouble(new SimpleDateFormat("HHmm").format(lf.getTime()).replace("٠", "0").replace("١", "1").replace("٢", "2").replace("٣", "3").replace("٤", "4").replace("٥", "5").replace("٦", "6").replace("٧", "7").replace("٨", "8").replace("٩", "9")) - Double.parseDouble(sv.getString("tim1", "0"))) > Double.parseDouble(sv.getString("hali", "0"))) {
-							linear3.setVisibility(View.GONE);
-							linear4.setVisibility(View.GONE);
-							safhaweb.setVisibility(View.GONE);
-							linear5.setVisibility(View.GONE);
-							vscroll1.setVisibility(View.VISIBLE);
-							ofo.setVisibility(View.VISIBLE);
-							textview4.setVisibility(View.VISIBLE);
-							SketchwareUtil.showMessage(getApplicationContext(), "انتهت مدة الجلسة ");
-							moda.cancel();
-						}
+						updateSessionDisplay();
 					}
 				});
 			}
@@ -1923,17 +1894,8 @@ public class SocialMediaActivity extends AppCompatActivity {
 				runOnUiThread(new Runnable() {
 					@Override
 					public void run() {
-						if (Double.parseDouble(new SimpleDateFormat("yyMMddHHmm").format(tim.getTime()).replace("٠", "0").replace("١", "1").replace("٢", "2").replace("٣", "3").replace("٤", "4").replace("٥", "5").replace("٦", "6").replace("٧", "7").replace("٨", "8").replace("٩", "9")) > (Double.parseDouble(sv.getString("tot", "0").replace("٠", "0").replace("١", "1").replace("٢", "2").replace("٣", "3").replace("٤", "4").replace("٥", "5").replace("٦", "6").replace("٧", "7").replace("٨", "8").replace("٩", "9")) + 2400)) {
-							linear6.setVisibility(View.VISIBLE);
-							linear7.setVisibility(View.VISIBLE);
-							sv.edit().putString("timtom", "0").commit();
-							tot = Calendar.getInstance();
-							sv.edit().putString("tot", new SimpleDateFormat("yyMMddHHmm").format(tot.getTime()).replace("٠", "0").replace("١", "1").replace("٢", "2").replace("٣", "3").replace("٤", "4").replace("٥", "5").replace("٦", "6").replace("٧", "7").replace("٨", "8").replace("٩", "9")).commit();
-							SketchwareUtil.showMessage(getApplicationContext(), "يمكنك الآن إعادة تعيين وقت الجلسة والحمدلله ");
-						}
-						else {
-							SketchwareUtil.showMessage(getApplicationContext(), "سبحان الله ");
-						}
+						sessionManager.resetDailyCounterAfter24Hours();
+						updateSessionDisplay();
 					}
 				});
 			}
@@ -1956,16 +1918,7 @@ public class SocialMediaActivity extends AppCompatActivity {
 				runOnUiThread(new Runnable() {
 					@Override
 					public void run() {
-						if (Double.parseDouble(sv.getString("olpo", "0")) > Double.parseDouble(sv.getString("glsa", "0"))) {
-							linear3.setVisibility(View.GONE);
-							linear4.setVisibility(View.GONE);
-							safhaweb.setVisibility(View.GONE);
-							linear5.setVisibility(View.GONE);
-							vscroll1.setVisibility(View.VISIBLE);
-							ofo.setVisibility(View.VISIBLE);
-							textview4.setVisibility(View.VISIBLE);
-							SketchwareUtil.showMessage(getApplicationContext(), "انتهت الجلسات المتاحه لليوم \nعاود فتح التطبيق غداً ");
-						}
+						updateSessionDisplay();
 					}
 				});
 			}
@@ -2136,7 +2089,6 @@ public class SocialMediaActivity extends AppCompatActivity {
 		h++;
 		sv.edit().putString("taka", String.valueOf((long)(h)).replace("٠", "0").replace("١", "1").replace("٢", "2").replace("٣", "3").replace("٤", "4").replace("٥", "5").replace("٦", "6").replace("٧", "7").replace("٨", "8").replace("٩", "9")).commit();
 		lf = Calendar.getInstance();
-		sv.edit().putString("tim1", new SimpleDateFormat("HHmm").format(lf.getTime()).replace("٠", "0").replace("١", "1").replace("٢", "2").replace("٣", "3").replace("٤", "4").replace("٥", "5").replace("٦", "6").replace("٧", "7").replace("٨", "8").replace("٩", "9")).commit();
 		sv.edit().putString("totaltimeofglsa", String.valueOf((long)(Double.parseDouble(sv.getString("totaltimeofglsat", "0").replace("٠", "0").replace("١", "1").replace("٢", "2").replace("٣", "3").replace("٤", "4").replace("٥", "5").replace("٦", "6").replace("٧", "7").replace("٨", "8").replace("٩", "9"))))).commit();
 		if (oo != null) {
 			oo.cancel();
@@ -2432,16 +2384,61 @@ public class SocialMediaActivity extends AppCompatActivity {
 	
 	
 	public void _timesOpenApp() {
-		if (sv.getString("timtom", "").equals("")) {
-			sv.edit().putString("timtom", String.valueOf((long)(1)).replace("٠", "0").replace("١", "1").replace("٢", "2").replace("٣", "3").replace("٤", "4").replace("٥", "5").replace("٦", "6").replace("٧", "7").replace("٨", "8").replace("٩", "9")).commit();
-			sv.edit().putString("olpo", sv.getString("timtom", "").replace("٠", "0").replace("١", "1").replace("٢", "2").replace("٣", "3").replace("٤", "4").replace("٥", "5").replace("٦", "6").replace("٧", "7").replace("٨", "8").replace("٩", "9")).commit();
-			last5.setText("هذه الجلسة رقم   ".concat(sv.getString("olpo", "").concat("  من أصل    ".concat(sv.getString("olpo", "").concat("   جلسات .")))));
+		if (sessionManager == null) sessionManager = new SessionManager(sv);
+		sessionManager.resetDailyCounterAfter24Hours();
+		sessionManager.incrementSessionCountIfNeeded();
+		int current = sessionManager.currentSessionCount();
+		int limit = sessionManager.sessionCountLimit();
+		last5.setText("هذه الجلسة رقم " + current + " من أصل " + limit + " جلسات.");
+	}
+
+	private void updateSessionDisplay() {
+		if (sessionManager == null) sessionManager = new SessionManager(sv);
+		long elapsed = sessionManager.elapsedMinutes();
+		long remaining = sessionManager.remainingMinutes();
+		int limit = sessionManager.sessionLimitMinutes();
+
+		timer.setText("تبقى " + remaining + " دقيقة من أصل " + limit + " دقيقة.");
+		textview2.setText(sessionManager.totalUsedMinutes() + elapsed + " دقيقة.");
+
+		if (sessionManager.isSessionExpired()) {
+			showSessionSettings("انتهت مدة الجلسة الحالية");
+			if (moda != null) moda.cancel();
+		} else if (sessionManager.areDailySessionsExpired()) {
+			showSessionSettings("انتهت الجلسات المتاحة لليوم");
+			if (moda != null) moda.cancel();
 		}
-		else {
-			sv.edit().putString("timtom", String.valueOf((long)(Double.parseDouble(sv.getString("timtom", "0")) + 1)).replace("٠", "0").replace("١", "1").replace("٢", "2").replace("٣", "3").replace("٤", "4").replace("٥", "5").replace("٦", "6").replace("٧", "7").replace("٨", "8").replace("٩", "9")).commit();
-			sv.edit().putString("olpo", sv.getString("timtom", "").replace("٠", "0").replace("١", "1").replace("٢", "2").replace("٣", "3").replace("٤", "4").replace("٥", "5").replace("٦", "6").replace("٧", "7").replace("٨", "8").replace("٩", "9")).commit();
-			last5.setText("هذه الجلسة رقم   ".concat(sv.getString("olpo", "").concat("  من أصل    ".concat(sv.getString("glsa", "").concat("   جلسات .")))));
-		}
+	}
+
+	private void showSessionSettings(String title) {
+		if (sessionExpiredShown) return;
+		sessionExpiredShown = true;
+		runOnUiThread(() -> {
+			linear3.setVisibility(View.GONE);
+			linear4.setVisibility(View.GONE);
+			linear5.setVisibility(View.GONE);
+			safhaweb.setVisibility(View.GONE);
+			in_app_browser.setVisibility(View.GONE);
+			mainlist.setVisibility(View.GONE);
+			vscroll1.setVisibility(View.GONE);
+			ofo.setVisibility(View.GONE);
+			textview4.setVisibility(View.VISIBLE);
+			startActivity(new Intent(this, ModernSettingsActivity.class)
+					.putExtra("session_expired", title));
+		});
+	}
+
+	private void showHomeOnce() {
+		mainlist.setVisibility(View.VISIBLE);
+		safhaweb.setVisibility(View.GONE);
+		in_app_browser.setVisibility(View.GONE);
+		vscroll1.setVisibility(View.GONE);
+		ofo.setVisibility(View.GONE);
+		textview4.setVisibility(View.GONE);
+		linear3.setVisibility(View.VISIBLE);
+		linear4.setVisibility(View.VISIBLE);
+		linear5.setVisibility(View.VISIBLE);
+		onclick = 0;
 	}
 	
 	

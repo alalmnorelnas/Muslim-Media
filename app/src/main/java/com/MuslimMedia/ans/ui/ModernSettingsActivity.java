@@ -18,6 +18,7 @@ import android.widget.Switch;
 import android.widget.TextView;
 
 import com.MuslimMedia.ans.R;
+import com.MuslimMedia.ans.session.SessionManager;
 
 import java.util.Locale;
 
@@ -87,6 +88,10 @@ public final class ModernSettingsActivity extends Activity implements Themed, Th
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
         page.addView(header(t));
+        String sessionExpired = getIntent().getStringExtra("session_expired");
+        if (sessionExpired != null && !sessionExpired.trim().isEmpty()) {
+            page.addView(sessionEndCard(t, sessionExpired));
+        }
         page.addView(guideCard(t));
         page.addView(section(t, "المظهر", "الثيم والخط والوضع الليلي والنهاري"));
         page.addView(appearanceCard(t));
@@ -143,6 +148,21 @@ public final class ModernSettingsActivity extends Activity implements Themed, Th
         box.addView(Builders.text(this, subtitle, 12, t.muted, false));
         box.setLayoutParams(full(12, 8));
         return box;
+    }
+
+    private View sessionEndCard(AppTheme t, String title) {
+        LinearLayout card = card(t);
+        card.setBackground(Ui.rect(Ui.mix(t.surface, t.primary, 0.08f),
+                Ui.dpf(this, 22), t.primary, Math.max(2, Ui.dp(this, 1))));
+        TextView heading = Builders.text(this, title, 18, t.text, true);
+        heading.setGravity(Gravity.RIGHT | Gravity.CENTER_VERTICAL);
+        card.addView(heading);
+        TextView body = Builders.text(this,
+                "يمكنك مراجعة وقت الجلسة وعدد الجلسات وإعادة تعيينها من هذا القسم، "
+                        + "أو العودة بعد اكتمال الوقت المتاح.",
+                13, t.muted, false);
+        card.addView(body);
+        return card;
     }
 
     private View guideCard(AppTheme t) {
@@ -305,7 +325,11 @@ public final class ModernSettingsActivity extends Activity implements Themed, Th
         card.addView(actionRow(t, R.drawable.ic_autorenew_white,
                 "إعادة تعيين عداد الجلسات",
                 "يتم البدء مرة أخرى من جلسة واحدة",
-                () -> prefs.edit().putString("timtom", "0").putString("olpo", "0").apply()));
+                () -> {
+                    SessionManager session = new SessionManager(prefs);
+                    session.reset24HourWindowNow();
+                    session.startNewSession();
+                }));
         return card;
     }
 
@@ -348,6 +372,7 @@ public final class ModernSettingsActivity extends Activity implements Themed, Th
                     if (number >= 1) {
                         prefs.edit().putString(label.startsWith("مدة")
                                 ? "hali" : "glsa", String.valueOf(number)).apply();
+                        new SessionManager(prefs).startNewSession();
                     }
                 } catch (RuntimeException ignored) {}
             }
