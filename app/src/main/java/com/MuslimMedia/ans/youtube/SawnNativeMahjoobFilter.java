@@ -4,6 +4,7 @@ import android.app.Activity;
 import android.graphics.Bitmap;
 import android.os.Build;
 import android.os.Handler;
+import android.os.SystemClock;
 import android.view.PixelCopy;
 import android.view.View;
 import android.widget.TextView;
@@ -18,7 +19,8 @@ import java.util.concurrent.Executors;
 
 /** فحص إطار يوتيوب محليًّا؛ أي فشل أو إطار غير قابل للفحص يبقى الإطار محجوبًا. */
 final class SawnNativeMahjoobFilter {
-	private static final long CHECK_INTERVAL_MS = 3000L;
+	private static final long CHECK_INTERVAL_MS = 650L;
+	private static final int REQUIRED_SAFE_FRAMES = 3;
 
 	private final Activity activity;
 	private final View playerView;
@@ -29,6 +31,8 @@ final class SawnNativeMahjoobFilter {
 	private final ExecutorService executor = Executors.newSingleThreadExecutor();
 	private boolean started;
 	private boolean checking;
+	private int consecutiveSafeFrames;
+	private long prebufferDeadline;
 
 	SawnNativeMahjoobFilter(Activity activity, View playerView, TextView overlay) {
 		this.activity = activity;
@@ -55,16 +59,27 @@ final class SawnNativeMahjoobFilter {
 			return;
 		}
 		started = true;
+		consecutiveSafeFrames = 0;
+		prebufferDeadline = SystemClock.elapsedRealtime() + 4200L;
 		setBlocked("جارٍ فحص إطار الفيديو...");
 		handler.removeCallbacks(checkRunnable);
-		handler.postDelayed(checkRunnable, 1200L);
+		handler.postDelayed(checkRunnable, 600L);
 	}
 
 	void stop() {
 		started = false;
 		checking = false;
+		consecutiveSafeFrames = 0;
 		handler.removeCallbacks(checkRunnable);
 		overlay.setVisibility(View.GONE);
+	}
+
+	void resetPrebuffer() {
+		consecutiveSafeFrames = 0;
+		prebufferDeadline = SystemClock.elapsedRealtime() + 4200L;
+		if (started) {
+			setBlocked("جارٍ تجهيز الفحص الاستباقي للفيديو...");
+		}
 	}
 
 	void close() {
@@ -109,7 +124,8 @@ final class SawnNativeMahjoobFilter {
 			} else {
 				bitmap.recycle();
 				checking = false;
-				setBlocked("تعذر فحص إطار الفيديو؛ تم حجب الفيديو.");
+				consecutiveSafeFrames = 0;
+				setBlocked("جارٍ إعادة فحص الإطار بعد تجهيز العرض...");
 			}
 		}, handler);
 	}
@@ -134,9 +150,17 @@ final class SawnNativeMahjoobFilter {
 					return;
 				}
 				if (finalAllowed) {
-					overlay.setVisibility(View.GONE);
+					consecutiveSafeFrames++;
+					if (consecutiveSafeFrames >= REQUIRED_SAFE_FRAMES
+							&& SystemClock.elapsedRealtime() >= prebufferDeadline - 2600L) {
+						overlay.setVisibility(View.GONE);
+					} else {
+						setBlocked("جارٍ اكتمال الفحص الاستباقي...");
+					}
 				} else {
-					setBlocked("تم حجب هذا الفيديو حسب إعداد الفلترة.");
+					consecutiveSafeFrames = 0;
+					prebufferDeadline = SystemClock.elapsedRealtime() + 4200L;
+					setBlocked("تم حجب الإطار الحالي حتى اكتمال الفحص الآمن.");
 				}
 			});
 		});

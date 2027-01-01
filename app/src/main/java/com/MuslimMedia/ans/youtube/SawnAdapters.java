@@ -3,6 +3,7 @@ package com.MuslimMedia.ans.youtube;
 
 import android.annotation.SuppressLint;
 import android.graphics.Color;
+import android.graphics.drawable.ColorDrawable;
 import android.view.LayoutInflater;
 import android.view.MotionEvent;
 import android.view.View;
@@ -19,6 +20,7 @@ import com.MuslimMedia.ans.mahjoob.MahjoobThumbnailFilter;
 import com.MuslimMedia.ans.ui.AppTheme;
 import com.MuslimMedia.ans.ui.ThemeManager;
 import com.bumptech.glide.Glide;
+import com.bumptech.glide.load.engine.DiskCacheStrategy;
 import com.google.android.material.card.MaterialCardView;
 import com.google.android.material.progressindicator.LinearProgressIndicator;
 
@@ -140,6 +142,9 @@ final class SawnAdapters {
             if (MahjoobThumbnailFilter.isEnabled(h.thumb.getContext())) {
                 Glide.with(h.thumb)
                         .load(item.getThumbnailUrl())
+                        .placeholder(new ColorDrawable(Color.BLACK))
+                        .error(new ColorDrawable(Color.BLACK))
+                        .diskCacheStrategy(DiskCacheStrategy.NONE)
                         .transform(new MahjoobThumbnailFilter(h.thumb.getContext(), item.getThumbnailUrl()))
                         .centerCrop()
                         .into(h.thumb);

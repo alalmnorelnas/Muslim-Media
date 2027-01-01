@@ -748,6 +748,18 @@ public final class SawnYoutubeActivity extends AppCompatActivity implements Them
             @Override
             public void onMediaItemTransition(MediaItem mediaItem, int reason) {
                 clearLoop();
+                if (sawnNativeMahjoobFilter != null) {
+                    sawnNativeMahjoobFilter.resetPrebuffer();
+                }
+            }
+
+            @Override
+            public void onPositionDiscontinuity(Player.PositionInfo oldPosition,
+                    Player.PositionInfo newPosition, int reason) {
+                if (reason == Player.DISCONTINUITY_REASON_SEEK
+                        && sawnNativeMahjoobFilter != null) {
+                    sawnNativeMahjoobFilter.resetPrebuffer();
+                }
             }
 
             @Override
