@@ -401,11 +401,13 @@ public class SocialMediaActivity extends AppCompatActivity {
 		});
 		Button fabSettingsButton = findViewById(R.id.fab_settings_button);
 		if (fabSettingsButton != null) {
-			fabSettingsButton.setOnClickListener(view -> showFabSettingsDialog());
+			fabSettingsButton.setOnClickListener(view -> startActivity(new Intent(this,
+					com.MuslimMedia.ans.ui.ModernSettingsActivity.class)));
 		}
 		Button socialVisibilityButton = findViewById(R.id.social_visibility_button);
 		if (socialVisibilityButton != null) {
-			socialVisibilityButton.setOnClickListener(view -> showSocialVisibilityDialog());
+			socialVisibilityButton.setOnClickListener(view -> startActivity(new Intent(this,
+					com.MuslimMedia.ans.ui.ModernSettingsActivity.class)));
 		}
 		imageview11 = findViewById(R.id.imageview11);
 		imageview12 = findViewById(R.id.imageview12);
@@ -542,42 +544,16 @@ public class SocialMediaActivity extends AppCompatActivity {
 		textview14.setOnClickListener(new View.OnClickListener() {
 			@Override
 			public void onClick(View _view) {
-				
+				startActivity(new Intent(SocialMediaActivity.this,
+						com.MuslimMedia.ans.ui.ModernSettingsActivity.class));
 			}
 		});
 		
 		imageview9.setOnClickListener(new View.OnClickListener() {
 			@Override
 			public void onClick(View _view) {
-				if (onclick == 0) {
-					linear3.setVisibility(View.GONE);
-					linear4.setVisibility(View.GONE);
-					linear5.setVisibility(View.GONE);
-					nointernet.setVisibility(View.GONE);
-					vscroll1.setVisibility(View.VISIBLE);
-					ofo.setVisibility(View.VISIBLE);
-					onclick++;
-				}
-				else {
-					if (Double.parseDouble(sv.getString("olpo", "0")) > Double.parseDouble(sv.getString("glsa", "0"))) {
-						linear3.setVisibility(View.GONE);
-						linear4.setVisibility(View.GONE);
-						safhaweb.setVisibility(View.GONE);
-						linear5.setVisibility(View.GONE);
-						vscroll1.setVisibility(View.VISIBLE);
-						ofo.setVisibility(View.VISIBLE);
-						textview4.setVisibility(View.VISIBLE);
-						SketchwareUtil.showMessage(getApplicationContext(), "انتهت الجلسات المتاحه لليوم \nعاود فتح التطبيق غداً ");
-					}
-					else {
-						ofo.setVisibility(View.GONE);
-						linear3.setVisibility(View.VISIBLE);
-						linear4.setVisibility(View.VISIBLE);
-						linear5.setVisibility(View.VISIBLE);
-						vscroll1.setVisibility(View.GONE);
-					}
-					onclick = 0;
-				}
+				startActivity(new Intent(SocialMediaActivity.this,
+						com.MuslimMedia.ans.ui.ModernSettingsActivity.class));
 			}
 		});
 		

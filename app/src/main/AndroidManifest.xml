@@ -101,6 +101,12 @@
 			android:exported="false"
 			android:theme="@style/Theme.Sawn" />
 		<activity
+			android:name=".ui.ModernSettingsActivity"
+			android:configChanges="orientation|screenSize|keyboardHidden|smallestScreenSize|screenLayout"
+			android:exported="false"
+			android:theme="@style/Theme.Sawn"
+			android:windowSoftInputMode="adjustResize" />
+		<activity
 			android:name=".crash.CrashActivity"
 			android:configChanges="orientation|screenSize|keyboardHidden|smallestScreenSize|screenLayout"
 			android:excludeFromRecents="true"
