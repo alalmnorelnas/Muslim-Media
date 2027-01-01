@@ -15,6 +15,7 @@ import androidx.core.app.NotificationManagerCompat;
 
 import com.MuslimMedia.ans.R;
 
+@androidx.media3.common.util.UnstableApi
 public final class MediaPlaybackService extends Service {
 	public static final String CHANNEL_ID = "muslim_media_playback";
 	public static final String ACTION_UPDATE = "com.MuslimMedia.ans.media.UPDATE";
