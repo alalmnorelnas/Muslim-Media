@@ -3110,6 +3110,19 @@ public class SocialMediaActivity extends AppCompatActivity {
 			identityOptions.setOrientation(RadioGroup.VERTICAL);
 			identityOptions.addView(menOption);
 			identityOptions.addView(womenOption);
+			identityOptions.setPadding(
+					Math.round(12 * getResources().getDisplayMetrics().density),
+					Math.round(10 * getResources().getDisplayMetrics().density),
+					Math.round(12 * getResources().getDisplayMetrics().density),
+					Math.round(10 * getResources().getDisplayMetrics().density));
+			android.graphics.drawable.GradientDrawable identityBackground =
+					new android.graphics.drawable.GradientDrawable();
+			identityBackground.setColor(theme.surface2);
+			identityBackground.setStroke(Math.round(1 * getResources().getDisplayMetrics().density),
+					theme.stroke);
+			identityBackground.setCornerRadius(
+					20 * getResources().getDisplayMetrics().density);
+			identityOptions.setBackground(identityBackground);
 			identityOptions.setOnCheckedChangeListener((group, checkedId) -> {
 				if (checkedId == menOption.getId()) {
 					selectedIdentity[0] = 0;
@@ -3132,6 +3145,8 @@ public class SocialMediaActivity extends AppCompatActivity {
 			disclosure.setText(R.string.telegram_ai_disclosure);
 			disclosure.setTextSize(14);
 			disclosure.setTextColor(theme.text);
+			disclosure.setTextDirection(View.TEXT_DIRECTION_RTL);
+			disclosure.setGravity(Gravity.RIGHT);
 			disclosure.setPadding(0, verticalPadding, 0, verticalPadding);
 			consentContent.addView(disclosure,
 					new LinearLayout.LayoutParams(
@@ -3150,11 +3165,9 @@ public class SocialMediaActivity extends AppCompatActivity {
 					.setNegativeButton("إلغاء", (dialogInterface, which) -> { })
 					.setPositiveButton("متابعة", null)
 					.create();
+			dialog.setCanceledOnTouchOutside(false);
 			dialog.setOnShowListener(ignored -> {
-				if (dialog.getWindow() != null) {
-					dialog.getWindow().setBackgroundDrawable(
-							new android.graphics.drawable.ColorDrawable(theme.surface));
-				}
+				AmiriFont.applyToDialog(dialog);
 				dialog.getButton(AlertDialog.BUTTON_POSITIVE).setTextColor(theme.primary);
 				dialog.getButton(AlertDialog.BUTTON_NEGATIVE).setTextColor(theme.muted);
 				dialog.getButton(AlertDialog.BUTTON_POSITIVE)
