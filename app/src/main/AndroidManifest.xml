@@ -35,7 +35,7 @@
 		<activity
 			android:name=".SocialMediaActivity"
 			android:launchMode="singleTask"
-			android:configChanges="orientation|screenSize|keyboardHidden|smallestScreenSize|screenLayout|pictureInPictureScreenSize"
+			android:configChanges="orientation|screenSize|keyboardHidden|smallestScreenSize|screenLayout"
 			android:hardwareAccelerated="true"
 			android:supportsPictureInPicture="true"
 			android:theme="@style/AppTheme.FullScreen"
@@ -44,7 +44,7 @@
 			android:exported="false" />
 		<activity
 			android:name=".youtube.SawnYoutubeActivity"
-			android:configChanges="orientation|screenSize|keyboardHidden|smallestScreenSize|screenLayout|pictureInPictureScreenSize"
+			android:configChanges="orientation|screenSize|keyboardHidden|smallestScreenSize|screenLayout"
 			android:hardwareAccelerated="true"
 			android:supportsPictureInPicture="true"
 			android:screenOrientation="portrait"
