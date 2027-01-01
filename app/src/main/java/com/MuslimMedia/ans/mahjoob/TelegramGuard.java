@@ -276,6 +276,7 @@ public final class TelegramGuard {
 			if ("peer".equals(state)) {
 				blankRecoveryAttempt = 0;
 				CrashReporter.breadcrumb("Telegram: peer DOM detected");
+				mainHandler.post(listener::onGateAllowed);
 				return;
 			}
 			recordBlankDiagnostic(state, snapshot);
@@ -503,6 +504,8 @@ public final class TelegramGuard {
 		}
 		resetBlankRecovery();
 		String destination = TelegramGuardPolicy.getTelegramWebUrl(url);
+		lastModerationStage = "channel-navigation-loaded";
+		CrashReporter.breadcrumb("Telegram: channel navigation destination loaded");
 		telegramWebView.post(() -> {
 			notifyBlocked(context.getString(R.string.telegram_gate_checking));
 			telegramWebView.loadUrl(destination);

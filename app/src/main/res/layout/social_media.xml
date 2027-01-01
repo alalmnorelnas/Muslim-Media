@@ -452,6 +452,26 @@
 									android:text="تفعيل ظهور الصور "
 									android:textSize="30sp"
 									android:textColor="#FFFFFF" />
+							<Button
+									android:id="@+id/fab_settings_button"
+									android:layout_width="match_parent"
+									android:layout_height="wrap_content"
+									android:layout_marginTop="10dp"
+									android:layout_marginBottom="12dp"
+									android:padding="8dp"
+									android:text="إعدادات زر التحكم وإخفاء الأزرار"
+									android:textSize="20sp"
+									android:textColor="#FFFFFF" />
+							<Button
+									android:id="@+id/social_visibility_button"
+									android:layout_width="match_parent"
+									android:layout_height="wrap_content"
+									android:layout_marginTop="10dp"
+									android:layout_marginBottom="12dp"
+									android:padding="8dp"
+									android:text="إظهار وإخفاء مواقع التواصل"
+									android:textSize="20sp"
+									android:textColor="#FFFFFF" />
 							</LinearLayout>
 								<Switch
 									android:id="@+id/blur_switch"
