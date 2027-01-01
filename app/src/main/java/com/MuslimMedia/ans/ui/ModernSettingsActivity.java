@@ -99,6 +99,10 @@ public final class ModernSettingsActivity extends Activity implements Themed, Th
         page.addView(section(t, "الخصوصية والعرض", "إدارة الصور والتشويش"));
         page.addView(privacyCard(t));
 
+        page.addView(section(t, "تشغيل الوسائط",
+                "الصورة فوق التطبيقات والتشغيل بالخلفية"));
+        page.addView(playbackCard(t));
+
         page.addView(section(t, "الجلسات والوقت", "إعدادات الاستخدام اليومي"));
         page.addView(sessionCard(t));
 
@@ -261,6 +265,26 @@ public final class ModernSettingsActivity extends Activity implements Themed, Th
         return card;
     }
 
+    private View playbackCard(AppTheme t) {
+        LinearLayout card = card(t);
+        Switch pip = addSwitch(t, card, "صورة داخل صورة",
+                prefs.getBoolean("pip_enabled", true));
+        pip.setOnCheckedChangeListener((button, checked) ->
+                prefs.edit().putBoolean("pip_enabled", checked).apply());
+
+        Switch podcast = addSwitch(t, card, "تشغيل بودكاست في شريط الإشعارات",
+                prefs.getBoolean("podcast_enabled", false));
+        podcast.setOnCheckedChangeListener((button, checked) ->
+                prefs.edit().putBoolean("podcast_enabled", checked).apply());
+
+        TextView note = Builders.text(this,
+                "عند تفعيل الصورتين معًا، تُعطّل حزمة الإشعار مؤقتًا عند استخدام الصورة فوق التطبيق لتجنب تكرار التحكم.",
+                12, t.muted, false);
+        note.setLayoutParams(full(8, 2));
+        card.addView(note);
+        return card;
+    }
+
     private View sessionCard(AppTheme t) {
         LinearLayout card = card(t);
         card.addView(field(t, "مدة الجلسة بالدقائق",
@@ -371,6 +395,8 @@ public final class ModernSettingsActivity extends Activity implements Themed, Th
                 .putBoolean("social_x", true)
                 .putBoolean("social_whatsapp", true)
                 .putBoolean("social_telegram", true)
+                .putBoolean("pip_enabled", true)
+                .putBoolean("podcast_enabled", false)
                 .apply();
         build();
     }
@@ -380,7 +406,9 @@ public final class ModernSettingsActivity extends Activity implements Themed, Th
         editor.putBoolean("blur_enabled", true)
                 .putBoolean("blur_video_enabled", true)
                 .putInt("blur_amount", 10)
-                .putBoolean("fab_master_enabled", true);
+                .putBoolean("fab_master_enabled", true)
+                .putBoolean("pip_enabled", true)
+                .putBoolean("podcast_enabled", false);
         String[] keys = {"fab_tasbeeh", "fab_refresh", "fab_share", "fab_mute",
                 "fab_daynight", "fab_filter", "fab_browser", "fab_back",
                 "fab_home", "fab_images", "fab_blur"};

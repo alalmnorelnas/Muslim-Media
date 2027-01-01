@@ -2,6 +2,7 @@
 package com.MuslimMedia.ans.youtube;
 
 import android.app.DownloadManager;
+import android.app.PictureInPictureParams;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
@@ -12,6 +13,7 @@ import android.os.Environment;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
+import android.util.Rational;
 import android.text.InputType;
 import android.util.Log;
 import android.view.LayoutInflater;
@@ -45,6 +47,7 @@ import com.MuslimMedia.ans.crash.CrashActivity;
 import com.MuslimMedia.ans.crash.CrashReporter;
 import com.MuslimMedia.ans.mahjoob.MahjoobManager;
 import com.MuslimMedia.ans.mahjoob.MahjoobSettings;
+import com.MuslimMedia.ans.media.AppMediaController;
 import com.MuslimMedia.ans.ui.ThemeManager;
 import com.MuslimMedia.ans.ui.Themed;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
@@ -135,6 +138,32 @@ public final class SawnYoutubeActivity extends AppCompatActivity implements Them
     private ExecutorService extractionExecutor;
     private DownloadManager downloadManager;
     private ExoPlayer player;
+    private final AppMediaController.Delegate mediaDelegate = new AppMediaController.Delegate() {
+        @Override public void togglePlayback() {
+            if (player == null) return;
+            if (player.isPlaying()) player.pause(); else player.play();
+            AppMediaController.update(SawnYoutubeActivity.this,
+                    nowPlaying == null ? "تشغيل يوتيوب" : nowPlaying.getText().toString(),
+                    player.isPlaying());
+        }
+        @Override public void seekForward() {
+            if (player != null) player.seekTo(Math.min(player.getDuration(),
+                    player.getCurrentPosition() + 15000));
+        }
+        @Override public void seekBack() {
+            if (player != null) player.seekTo(Math.max(0, player.getCurrentPosition() - 15000));
+        }
+        @Override public void stopPlayback() {
+            if (player != null) player.stop();
+            AppMediaController.stopPodcast(SawnYoutubeActivity.this);
+        }
+        @Override public boolean isPlaying() {
+            return player != null && player.isPlaying();
+        }
+        @Override public String title() {
+            return nowPlaying == null ? "تشغيل يوتيوب" : nowPlaying.getText().toString();
+        }
+    };
     private MusiclessModels musiclessModels;
     private boolean musiclessEnabled;
     private boolean musiclessEngineLoading;
@@ -159,6 +188,7 @@ public final class SawnYoutubeActivity extends AppCompatActivity implements Them
     private Chip chipMusicless;
     private Chip chipMarkA;
     private Chip chipMarkB;
+    private boolean pipActive;
     private Chip chipClearLoop;
     private Chip chipSleep;
     private Chip chipDownload;
@@ -253,10 +283,48 @@ public final class SawnYoutubeActivity extends AppCompatActivity implements Them
         if (sawnNativeMahjoobFilter != null) {
             sawnNativeMahjoobFilter.stop();
         }
-        if (player != null) {
-            player.pause();
+        boolean wasPlaying = player != null && player.isPlaying();
+        if (!pipActive && wasPlaying) {
+            AppMediaController.startPodcast(this,
+                    nowPlaying == null ? "تشغيل يوتيوب" : nowPlaying.getText().toString());
         }
         super.onStop();
+    }
+
+    @Override
+    protected void onUserLeaveHint() {
+        super.onUserLeaveHint();
+        if (Build.VERSION.SDK_INT < 26
+                || !AppMediaController.isPipEnabled(this)
+                || player == null
+                || !player.isPlaying()
+                || playerView == null) {
+            return;
+        }
+        pipActive = true;
+        AppMediaController.setPipActive(true);
+        int width = Math.max(1, playerView.getWidth());
+        int height = Math.max(1, playerView.getHeight());
+        PictureInPictureParams params = new PictureInPictureParams.Builder()
+                .setAspectRatio(new Rational(width, height))
+                .build();
+        try {
+            enterPictureInPictureMode(params);
+        } catch (RuntimeException ignored) {
+            pipActive = false;
+            AppMediaController.setPipActive(false);
+        }
+    }
+
+    @Override
+    public void onPictureInPictureModeChanged(boolean isInPictureInPictureMode,
+            android.content.res.Configuration newConfig) {
+        super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig);
+        pipActive = isInPictureInPictureMode;
+        AppMediaController.setPipActive(isInPictureInPictureMode);
+        if (isInPictureInPictureMode) {
+            AppMediaController.stopPodcast(this);
+        }
     }
 
     @Override
@@ -264,6 +332,9 @@ public final class SawnYoutubeActivity extends AppCompatActivity implements Them
         playSequence.incrementAndGet();
         listSequence.incrementAndGet();
         mainHandler.removeCallbacksAndMessages(null);
+        AppMediaController.stopPodcast(this);
+        AppMediaController.clearDelegate(mediaDelegate);
+        AppMediaController.setPipActive(false);
         if (sawnNativeMahjoobFilter != null) {
             sawnNativeMahjoobFilter.close();
         }
@@ -743,6 +814,7 @@ public final class SawnYoutubeActivity extends AppCompatActivity implements Them
         player = new ExoPlayer.Builder(this, renderersFactory)
                 .setMediaSourceFactory(new DefaultMediaSourceFactory(dataSource))
                 .build();
+        AppMediaController.setDelegate(mediaDelegate);
         playerView.setPlayer(player);
         player.addListener(new Player.Listener() {
             @Override
@@ -767,6 +839,12 @@ public final class SawnYoutubeActivity extends AppCompatActivity implements Them
                 CrashReporter.breadcrumb("player state=" + playbackState);
                 boolean buffering = playbackState == Player.STATE_BUFFERING;
                 playerLoading.setVisibility(buffering ? View.VISIBLE : View.GONE);
+                if (playbackState == Player.STATE_READY || playbackState == Player.STATE_ENDED
+                        || playbackState == Player.STATE_IDLE) {
+                    AppMediaController.update(SawnYoutubeActivity.this,
+                            nowPlaying == null ? "تشغيل يوتيوب" : nowPlaying.getText().toString(),
+                            player != null && player.isPlaying());
+                }
             }
 
             @Override

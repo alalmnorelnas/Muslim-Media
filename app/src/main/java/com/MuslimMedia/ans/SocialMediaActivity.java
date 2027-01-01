@@ -3,6 +3,7 @@ package com.MuslimMedia.ans;
 import android.Manifest;
 import android.animation.*;
 import android.app.*;
+import android.app.PictureInPictureParams;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.*;
@@ -23,6 +24,7 @@ import android.os.*;
 import android.text.*;
 import android.text.style.*;
 import android.util.*;
+import android.util.Rational;
 import android.view.*;
 import android.view.View;
 import android.view.View.*;
@@ -59,6 +61,8 @@ import com.MuslimMedia.ans.mahjoob.MahjoobManager;
 import com.MuslimMedia.ans.mahjoob.TelegramGuard;
 import com.MuslimMedia.ans.mahjoob.MahjoobImageInterceptor;
 import com.MuslimMedia.ans.mahjoob.MahjoobSettings;
+import com.MuslimMedia.ans.media.AppMediaController;
+import com.MuslimMedia.ans.media.WebMediaBridge;
 import com.MuslimMedia.ans.mahjoob.MahjoobVideoBridge;
 import com.MuslimMedia.ans.ui.AppTheme;
 import com.MuslimMedia.ans.ui.ThemeManager;
@@ -259,6 +263,9 @@ public class SocialMediaActivity extends AppCompatActivity {
 	private String pendingDownloadUrl;
 	private String pendingDownloadFileName;
 	private final ThemeManager.Listener fabThemeListener = this::applyFabTheme;
+	private WebMediaBridge webMediaBridge;
+	private boolean socialPipActive;
+	private AppMediaController.Delegate webMediaDelegate;
 	
 	@Override
 	protected void onCreate(Bundle _savedInstanceState) {
@@ -432,6 +439,16 @@ public class SocialMediaActivity extends AppCompatActivity {
 		imoo = findViewById(R.id.imoo);
 		imoo.getSettings().setJavaScriptEnabled(true);
 		imoo.getSettings().setSupportZoom(true);
+		webMediaBridge = new WebMediaBridge(this,
+				(view, title, playing, position, duration) -> {
+					AppMediaController.update(SocialMediaActivity.this, title, playing);
+				});
+		webMediaBridge.install(webview1);
+		webMediaBridge.install(Youtube);
+		webMediaBridge.install(insta);
+		webMediaBridge.install(twitt);
+		webMediaBridge.install(whats);
+		webMediaBridge.install(imoo);
 		telegramGuard = new TelegramGuard(this, imoo, new TelegramGuard.Listener() {
 			@Override
 			public void onGateBlocked(String message) {
@@ -452,6 +469,28 @@ public class SocialMediaActivity extends AppCompatActivity {
 		Facebook = findViewById(R.id.Facebook);
 		Facebook.getSettings().setJavaScriptEnabled(true);
 		Facebook.getSettings().setSupportZoom(true);
+		if (webMediaBridge != null) webMediaBridge.install(Facebook);
+		webMediaDelegate = new AppMediaController.Delegate() {
+			@Override public void togglePlayback() {
+				if (webMediaBridge != null) webMediaBridge.toggle();
+			}
+			@Override public void seekForward() {
+				if (webMediaBridge != null) webMediaBridge.seekForward();
+			}
+			@Override public void seekBack() {
+				if (webMediaBridge != null) webMediaBridge.seekBack();
+			}
+			@Override public void stopPlayback() {
+				if (webMediaBridge != null) webMediaBridge.stop();
+			}
+			@Override public boolean isPlaying() {
+				return webMediaBridge != null && webMediaBridge.isPlaying();
+			}
+			@Override public String title() {
+				return webMediaBridge == null ? "تشغيل الوسائط" : webMediaBridge.title();
+			}
+		};
+		AppMediaController.setDelegate(webMediaDelegate);
 		sbha_btn = findViewById(R.id.sbha_btn);
 		refresh = findViewById(R.id.refresh);
 		imageview15 = findViewById(R.id.imageview15);
@@ -2038,8 +2077,50 @@ public class SocialMediaActivity extends AppCompatActivity {
 	}
 	
 	@Override
+	protected void onUserLeaveHint() {
+		super.onUserLeaveHint();
+		if (Build.VERSION.SDK_INT < 26
+				|| !AppMediaController.isPipEnabled(this)
+				|| webMediaBridge == null
+				|| !webMediaBridge.isPlaying()) {
+			return;
+		}
+		socialPipActive = true;
+		AppMediaController.setPipActive(true);
+		PictureInPictureParams params = new PictureInPictureParams.Builder()
+				.setAspectRatio(new Rational(16, 9))
+				.build();
+		try {
+			enterPictureInPictureMode(params);
+		} catch (RuntimeException ignored) {
+			socialPipActive = false;
+			AppMediaController.setPipActive(false);
+		}
+	}
+
+	@Override
+	public void onPictureInPictureModeChanged(boolean isInPictureInPictureMode,
+			android.content.res.Configuration newConfig) {
+		super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig);
+		socialPipActive = isInPictureInPictureMode;
+		AppMediaController.setPipActive(isInPictureInPictureMode);
+		if (isInPictureInPictureMode) AppMediaController.stopPodcast(this);
+	}
+
+	@Override
+	protected void onStop() {
+		if (!socialPipActive && webMediaBridge != null && webMediaBridge.isPlaying()) {
+			AppMediaController.startPodcast(this, webMediaBridge.title());
+		}
+		super.onStop();
+	}
+
+	@Override
 	public void onDestroy() {
 		ThemeManager.get(this).removeListener(fabThemeListener);
+		AppMediaController.stopPodcast(this);
+		AppMediaController.clearDelegate(webMediaDelegate);
+		AppMediaController.setPipActive(false);
 		mahjoobStateListener = null;
 		if (telegramGuard != null) {
 			telegramGuard.close();
