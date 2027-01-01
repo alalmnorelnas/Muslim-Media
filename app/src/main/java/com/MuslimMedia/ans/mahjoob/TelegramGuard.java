@@ -508,7 +508,25 @@ public final class TelegramGuard {
 		CrashReporter.breadcrumb("Telegram: channel navigation destination loaded");
 		telegramWebView.post(() -> {
 			notifyBlocked(context.getString(R.string.telegram_gate_checking));
-			telegramWebView.loadUrl(destination);
+			String current = telegramWebView.getUrl();
+			if (current == null || !destination.equals(current)) {
+				Uri destinationUri = Uri.parse(destination);
+				Uri currentUri = Uri.parse(current == null ? "" : current);
+				String fragment = destinationUri.getFragment();
+				boolean sameTelegramVariant = currentUri.getHost() != null
+						&& "web.telegram.org".equalsIgnoreCase(currentUri.getHost())
+						&& ((destinationUri.getPath() == null)
+								|| destinationUri.getPath().equals(currentUri.getPath()));
+				if (sameTelegramVariant && fragment != null) {
+					telegramWebView.evaluateJavascript(
+							"location.hash=" + GSON.toJson("#" + fragment), null);
+					mainHandler.postDelayed(this::probeAuthenticationFallback, 500);
+				} else {
+					telegramWebView.loadUrl(destination);
+				}
+			} else {
+				probeAuthenticationFallback();
+			}
 		});
 	}
 
@@ -559,7 +577,11 @@ public final class TelegramGuard {
 					result = new JsonObject();
 					result.addProperty("allowed", false);
 					result.addProperty("status", "blocked");
-					result.addProperty("reason", context.getString(R.string.telegram_gate_unavailable));
+					result.addProperty("reason", lastModerationStage.startsWith("firebase")
+							? "تعذر التحقق من جلسة الحماية؛ افحص إعدادات Firebase."
+							: lastModerationStage.startsWith("worker")
+									? "تعذر الاتصال بخدمة فحص القنوات؛ افحص Cloudflare وGemini."
+									: context.getString(R.string.telegram_gate_unavailable));
 				}
 				JsonObject envelope = new JsonObject();
 				envelope.addProperty("id", callbackId);

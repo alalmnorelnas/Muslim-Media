@@ -107,6 +107,8 @@ public class SocialMediaActivity extends AppCompatActivity {
 	private String url = "";
 	private String word = "";
 	private double nighMode = 0;
+	private volatile long browserApprovedUntil;
+	private String browserApprovedUrl;
 	private String test = "";
 	private double somd = 0;
 	private double fb = 0;
@@ -1168,12 +1170,7 @@ public class SocialMediaActivity extends AppCompatActivity {
 		imageview11.setOnLongClickListener(new View.OnLongClickListener() {
 			@Override
 			public boolean onLongClick(View _view) {
-				his.edit().putString("dato", "").commit();
-				hist.clear();
-				listview2.setAdapter(new Listview2Adapter(hist));
-				((BaseAdapter) listview2.getAdapter()).notifyDataSetChanged();
-				listview2.setVisibility(View.GONE);
-				fasb = false;
+				clearBrowserHistory();
 				return true;
 			}
 		});
@@ -2205,15 +2202,15 @@ public class SocialMediaActivity extends AppCompatActivity {
 				.setPositiveButton("حفظ", (dialog, which) -> {
 					if (lock.isChecked()) {
 						sv.edit().putBoolean("social_visibility_locked", true).apply();
-						return;
+					} else {
+						SharedPreferences.Editor editor = sv.edit();
+						editor.putBoolean("social_visibility_locked", false);
+						for (int i = 0; i < keys.length; i++) {
+							editor.putBoolean(keys[i], toggles[i].isChecked());
+						}
+						editor.apply();
+						applySocialVisibility();
 					}
-					SharedPreferences.Editor editor = sv.edit();
-					editor.putBoolean("social_visibility_locked", false);
-					for (int i = 0; i < keys.length; i++) {
-						editor.putBoolean(keys[i], toggles[i].isChecked());
-					}
-					editor.apply();
-					applySocialVisibility();
 				})
 				.show();
 	}
@@ -2892,6 +2889,11 @@ public class SocialMediaActivity extends AppCompatActivity {
         _fab.setImageTintList(ColorStateList.valueOf(theme.onPrimary));
         _fab.setImageResource(faab ? R.drawable.ic_details_white : R.drawable.ic_expand_less_white);
         _fab.setTag(R.id.ui_skip, Boolean.TRUE);
+        if (light_night_mode != null) {
+            light_night_mode.setImageResource(nighMode == 0
+                    ? R.drawable.ic_brightness_7_white
+                    : R.drawable.ic_brightness_4_white);
+        }
         applyFabVisibility();
 	}
 
@@ -3079,13 +3081,26 @@ public class SocialMediaActivity extends AppCompatActivity {
 							ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 			ScrollView consentScroll = new ScrollView(this);
 			consentScroll.addView(consentContent);
+			consentContent.setBackgroundColor(theme.surface);
+			consentScroll.setPadding(
+					Math.round(8 * getResources().getDisplayMetrics().density),
+					Math.round(4 * getResources().getDisplayMetrics().density),
+					Math.round(8 * getResources().getDisplayMetrics().density),
+					Math.round(8 * getResources().getDisplayMetrics().density));
 			AlertDialog dialog = new AmiriAlertDialogBuilder(this)
 					.setTitle(R.string.telegram_ai_disclosure_title)
 					.setView(consentScroll)
 					.setNegativeButton("إلغاء", (dialogInterface, which) -> { })
 					.setPositiveButton("متابعة", null)
 					.create();
-			dialog.setOnShowListener(ignored -> dialog.getButton(AlertDialog.BUTTON_POSITIVE)
+			dialog.setOnShowListener(ignored -> {
+				if (dialog.getWindow() != null) {
+					dialog.getWindow().setBackgroundDrawable(
+							new android.graphics.drawable.ColorDrawable(theme.surface));
+				}
+				dialog.getButton(AlertDialog.BUTTON_POSITIVE).setTextColor(theme.primary);
+				dialog.getButton(AlertDialog.BUTTON_NEGATIVE).setTextColor(theme.muted);
+				dialog.getButton(AlertDialog.BUTTON_POSITIVE)
 					.setOnClickListener(view -> {
 						if (selectedIdentity[0] < 0) {
 							SketchwareUtil.showMessage(getApplicationContext(), "اختر هويتك أولًا.");
@@ -3094,7 +3109,8 @@ public class SocialMediaActivity extends AppCompatActivity {
 						telegramGuard.saveConsent(selectedIdentity[0] == 0 ? "men" : "women");
 						dialog.dismiss();
 						loadTelegramWeb(initialUrl);
-					}));
+					});
+			});
 			dialog.show();
 			return;
 		}
@@ -4026,6 +4042,14 @@ public class SocialMediaActivity extends AppCompatActivity {
 		}
 
 		String destination;
+		LinkRouter.Destination routedDestination =
+				LinkRouter.isSafeHttpUrl(unwrapped)
+						? LinkRouter.destinationFor(unwrapped) : LinkRouter.Destination.BROWSER;
+		if (routedDestination != LinkRouter.Destination.BROWSER) {
+			recordBrowserHistory(unwrapped);
+			routeIncomingUrl(unwrapped);
+			return;
+		}
 		if (LinkRouter.isSafeHttpUrl(unwrapped)) {
 			destination = unwrapped;
 		} else if (unwrapped.matches("(?i)^https?://.*")) {
@@ -4043,6 +4067,8 @@ public class SocialMediaActivity extends AppCompatActivity {
 			webview1.setVisibility(View.VISIBLE);
 			listview2.setVisibility(View.GONE);
 			fasb = false;
+			browserApprovedUrl = unwrapGoogleRedirect(destination);
+			browserApprovedUntil = android.os.SystemClock.elapsedRealtime() + 15_000;
 			webview1.loadUrl(destination);
 			recordBrowserHistory(unwrapped);
 		} else {
@@ -4079,6 +4105,21 @@ public class SocialMediaActivity extends AppCompatActivity {
 		return value;
 	}
 
+	private boolean isGoogleSearchUrl(String value) {
+		try {
+			Uri uri = Uri.parse(value);
+			String host = uri.getHost();
+			if (host == null) return false;
+			host = host.toLowerCase(java.util.Locale.ROOT);
+			return (host.equals("google.com") || host.endsWith(".google.com"))
+					&& (uri.getPath() == null
+							|| uri.getPath().startsWith("/search")
+							|| uri.getPath().startsWith("/aclk"));
+		} catch (RuntimeException ignored) {
+			return false;
+		}
+	}
+
 	private void recordBrowserHistory(String value) {
 		if (value == null || value.trim().isEmpty()) return;
 		HashMap<String, Object> item = new HashMap<>();
@@ -4105,8 +4146,33 @@ public class SocialMediaActivity extends AppCompatActivity {
 		}
 	}
 
+	private void clearBrowserHistory() {
+		hist.clear();
+		his.edit().putString("dato", "").commit();
+		listview2.setAdapter(new Listview2Adapter(hist));
+		((BaseAdapter) listview2.getAdapter()).notifyDataSetChanged();
+		listview2.setVisibility(View.GONE);
+		fasb = false;
+		SketchwareUtil.showMessage(getApplicationContext(), "تم مسح سجل البحث بالكامل");
+	}
+
 	private boolean routeWebViewLink(WebView source, String url) {
 		if (!LinkRouter.isSafeHttpUrl(url)) return false;
+		if (source == webview1) {
+			String unwrapped = unwrapGoogleRedirect(url);
+			if (!unwrapped.equals(url) && LinkRouter.isSafeHttpUrl(unwrapped)) {
+				submitBrowserInput(unwrapped);
+				return true;
+			}
+			if (isGoogleSearchUrl(url)) return false;
+			if (browserApprovedUrl != null
+					&& android.os.SystemClock.elapsedRealtime() < browserApprovedUntil
+					&& (url.equals(browserApprovedUrl) || unwrapped.equals(browserApprovedUrl))) {
+				return false;
+			}
+			submitBrowserInput(unwrapped);
+			return true;
+		}
 		LinkRouter.Destination destination = LinkRouter.destinationFor(url);
 		if (destination == LinkRouter.Destination.BROWSER) {
 			showGenericBrowserSearch(url);

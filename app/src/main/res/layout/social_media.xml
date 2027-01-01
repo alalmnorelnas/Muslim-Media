@@ -445,13 +445,15 @@
 									android:textColor="#000000" />
 								<Button
 									android:id="@+id/button6"
-									android:layout_width="match_parent"
+									android:layout_width="0dp"
 									android:layout_height="wrap_content"
 									android:layout_margin="5dp"
 									android:padding="8dp"
 									android:text="تفعيل ظهور الصور "
 									android:textSize="30sp"
-									android:textColor="#FFFFFF" />
+									android:textColor="#FFFFFF"
+									android:layout_weight="1" />
+							</LinearLayout>
 							<Button
 									android:id="@+id/fab_settings_button"
 									android:layout_width="match_parent"
@@ -472,7 +474,6 @@
 									android:text="إظهار وإخفاء مواقع التواصل"
 									android:textSize="20sp"
 									android:textColor="#FFFFFF" />
-							</LinearLayout>
 								<Switch
 									android:id="@+id/blur_switch"
 									android:layout_width="match_parent"
@@ -674,11 +675,13 @@
 								android:layout_weight="1" />
 							<ImageView
 								android:id="@+id/imageview11"
-								android:layout_width="wrap_content"
-								android:layout_height="wrap_content"
-								android:layout_marginRight="13dp"
+								android:layout_width="44dp"
+								android:layout_height="44dp"
+								android:layout_marginRight="6dp"
+								android:padding="8dp"
 								android:src="@drawable/ic_turned_in_white"
-								android:scaleType="center" />
+								android:scaleType="fitCenter"
+								android:contentDescription="سجل البحث" />
 							<ImageView
 								android:id="@+id/imageview12"
 								android:layout_width="wrap_content"
