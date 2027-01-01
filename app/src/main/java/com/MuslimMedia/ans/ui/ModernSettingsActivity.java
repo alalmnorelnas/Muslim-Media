@@ -87,6 +87,7 @@ public final class ModernSettingsActivity extends Activity implements Themed, Th
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
         page.addView(header(t));
+        page.addView(guideCard(t));
         page.addView(section(t, "المظهر", "الثيم والخط والوضع الليلي والنهاري"));
         page.addView(appearanceCard(t));
 
@@ -142,6 +143,15 @@ public final class ModernSettingsActivity extends Activity implements Themed, Th
         box.addView(Builders.text(this, subtitle, 12, t.muted, false));
         box.setLayoutParams(full(12, 8));
         return box;
+    }
+
+    private View guideCard(AppTheme t) {
+        LinearLayout card = card(t);
+        card.addView(actionRow(t, R.drawable.ic_sawn_settings,
+                "دليل المستخدم الكامل",
+                "تعرف على التطبيق وخصائصه وخطوات الاستفادة الآمنة",
+                () -> startActivity(new Intent(this, UserGuideActivity.class))));
+        return card;
     }
 
     private LinearLayout card(AppTheme t) {
