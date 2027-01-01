@@ -320,7 +320,9 @@ public final class SawnYoutubeActivity extends AppCompatActivity implements Them
     @Override
     public void onPictureInPictureModeChanged(boolean isInPictureInPictureMode,
             android.content.res.Configuration newConfig) {
-        super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig);
+        if (Build.VERSION.SDK_INT >= 26) {
+            super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig);
+        }
         pipActive = isInPictureInPictureMode;
         AppMediaController.setPipActive(isInPictureInPictureMode);
         if (isInPictureInPictureMode) {

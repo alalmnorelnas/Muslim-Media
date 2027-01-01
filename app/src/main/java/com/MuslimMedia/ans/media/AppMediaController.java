@@ -8,6 +8,7 @@ import android.content.SharedPreferences;
 import com.MuslimMedia.ans.R;
 import com.MuslimMedia.ans.SocialMediaActivity;
 
+@androidx.media3.common.util.UnstableApi
 public final class AppMediaController {
 	public interface Delegate {
 		void togglePlayback();

@@ -2101,7 +2101,9 @@ public class SocialMediaActivity extends AppCompatActivity {
 	@Override
 	public void onPictureInPictureModeChanged(boolean isInPictureInPictureMode,
 			android.content.res.Configuration newConfig) {
-		super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig);
+		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+			super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig);
+		}
 		socialPipActive = isInPictureInPictureMode;
 		AppMediaController.setPipActive(isInPictureInPictureMode);
 		if (isInPictureInPictureMode) AppMediaController.stopPodcast(this);
