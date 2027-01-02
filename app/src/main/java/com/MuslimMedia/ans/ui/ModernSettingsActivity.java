@@ -19,6 +19,9 @@ import android.widget.TextView;
 
 import com.MuslimMedia.ans.R;
 import com.MuslimMedia.ans.session.SessionManager;
+import com.MuslimMedia.ans.mahjoob.MahjoobSettings;
+import android.widget.RadioButton;
+import android.widget.RadioGroup;
 
 import java.util.Locale;
 
@@ -292,6 +295,65 @@ public final class ModernSettingsActivity extends Activity implements Themed, Th
             @Override public void onStopTrackingTouch(SeekBar seekBar) {}
         });
         card.addView(amount);
+        card.addView(smartFilterCard(t));
+        return card;
+    }
+
+    private View smartFilterCard(AppTheme t) {
+        LinearLayout card = Builders.column(this);
+        card.setPadding(Ui.dp(this, 10), Ui.dp(this, 10),
+                Ui.dp(this, 10), Ui.dp(this, 10));
+        card.setBackground(Ui.rect(t.surface2, Ui.dpf(this, 18), t.stroke,
+                Math.max(1, Ui.dp(this, 1))));
+        card.setLayoutParams(full(10, 4));
+
+        card.addView(Builders.text(this, "التصفية الذكية للصور والفيديو",
+                15, t.text, true));
+        card.addView(Builders.text(this,
+                "اختر الفئة المراد حجبها داخل YouTube والمتصفح.",
+                12, t.muted, false));
+
+        RadioGroup group = new RadioGroup(this);
+        group.setOrientation(RadioGroup.VERTICAL);
+        MahjoobSettings.Mode current = MahjoobSettings.readMode(prefs);
+        String[] labels = {"إيقاف التصفية", "حجب النساء", "حجب الرجال", "حجب الجميع"};
+        MahjoobSettings.Mode[] modes = {
+                MahjoobSettings.Mode.OFF,
+                MahjoobSettings.Mode.WOMEN,
+                MahjoobSettings.Mode.MEN,
+                MahjoobSettings.Mode.EVERYONE
+        };
+        for (int i = 0; i < modes.length; i++) {
+            RadioButton radio = new RadioButton(this);
+            radio.setId(View.generateViewId());
+            radio.setText(labels[i]);
+            radio.setTextColor(t.text);
+            radio.setButtonTintList(android.content.res.ColorStateList.valueOf(t.primary));
+            radio.setTextDirection(View.TEXT_DIRECTION_RTL);
+            radio.setPadding(Ui.dp(this, 4), Ui.dp(this, 8),
+                    Ui.dp(this, 4), Ui.dp(this, 8));
+            radio.setChecked(modes[i] == current);
+            radio.setTag(modes[i]);
+            group.addView(radio);
+        }
+        group.setOnCheckedChangeListener((radioGroup, checkedId) -> {
+            RadioButton selected = radioGroup.findViewById(checkedId);
+            if (selected != null && selected.getTag() instanceof MahjoobSettings.Mode) {
+                MahjoobSettings.Mode mode = (MahjoobSettings.Mode) selected.getTag();
+                MahjoobSettings.writeMode(prefs, mode);
+            }
+        });
+        card.addView(group);
+
+        Switch strict = addSwitch(t, card, "الوضع الصارم عند تعذر التحقق",
+                MahjoobSettings.readStrict(prefs));
+        strict.setOnCheckedChangeListener((button, checked) ->
+                MahjoobSettings.writeStrict(prefs, checked));
+        TextView notice = Builders.text(this,
+                "التصفية تقديرية وليست ضمانًا 100٪. عند تعذر التحقق يبقى المحتوى محجوبًا.",
+                12, t.muted, false);
+        notice.setLayoutParams(full(8, 0));
+        card.addView(notice);
         return card;
     }
 
