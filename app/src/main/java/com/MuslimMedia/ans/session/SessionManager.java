@@ -15,6 +15,8 @@ public final class SessionManager {
 	public static final String KEY_DAILY_RESET_MS = "daily_reset_ms";
 	public static final String KEY_DAILY_RESET_DATE = "daily_reset_date";
 	public static final String KEY_SESSION_COUNT_MARKER = "session_count_marker_ms";
+	public static final String KEY_SESSIONS_ENABLED = "sessions_enabled";
+	public static final String KEY_SESSION_VALUES_LOCKED = "session_values_locked";
 
 	private final SharedPreferences preferences;
 	private final Object lock = new Object();
@@ -53,6 +55,59 @@ public final class SessionManager {
 		return parsePositiveInt(preferences.getString(KEY_SESSION_LIMIT_COUNT, "2"), 2);
 	}
 
+	public boolean sessionsEnabled() {
+		return preferences.getBoolean(KEY_SESSIONS_ENABLED, true);
+	}
+
+	public void setSessionsEnabled(boolean enabled) {
+		synchronized (lock) {
+			preferences.edit()
+					.putBoolean(KEY_SESSIONS_ENABLED, enabled)
+					.apply();
+			if (enabled) startNewSession();
+		}
+	}
+
+	public boolean sessionValuesLocked() {
+		return preferences.getBoolean(KEY_SESSION_VALUES_LOCKED, false);
+	}
+
+	public void setSessionLimitMinutes(int minutes) {
+		synchronized (lock) {
+			if (sessionValuesLocked()) return;
+			int value = Math.max(1, minutes);
+			preferences.edit()
+					.putString(KEY_SESSION_LIMIT_MINUTES, String.valueOf(value))
+					.putBoolean(KEY_SESSION_VALUES_LOCKED, true)
+					.putLong(KEY_SESSION_START_MS, System.currentTimeMillis())
+					.putLong(KEY_SESSION_COUNT_MARKER, 0L)
+					.apply();
+		}
+	}
+
+	public void setSessionCountLimit(int count) {
+		synchronized (lock) {
+			if (sessionValuesLocked()) return;
+			int value = Math.max(1, count);
+			preferences.edit()
+					.putString(KEY_SESSION_LIMIT_COUNT, String.valueOf(value))
+					.putBoolean(KEY_SESSION_VALUES_LOCKED, true)
+					.apply();
+		}
+	}
+
+	public boolean setSessionLimitMinutesOnce(int minutes) {
+		if (sessionValuesLocked()) return false;
+		setSessionLimitMinutes(minutes);
+		return true;
+	}
+
+	public boolean setSessionCountLimitOnce(int count) {
+		if (sessionValuesLocked()) return false;
+		setSessionCountLimit(count);
+		return true;
+	}
+
 	public int currentSessionCount() {
 		return parsePositiveInt(preferences.getString(KEY_SESSION_COUNT, "1"), 1);
 	}
@@ -71,10 +126,12 @@ public final class SessionManager {
 	}
 
 	public boolean isSessionExpired() {
+		if (!sessionsEnabled()) return false;
 		return elapsedMinutes() >= sessionLimitMinutes();
 	}
 
 	public boolean areDailySessionsExpired() {
+		if (!sessionsEnabled()) return false;
 		ensureDailyResetLocked();
 		return currentSessionCount() > sessionCountLimit();
 	}
@@ -144,6 +201,7 @@ public final class SessionManager {
 					.putLong(KEY_DAILY_RESET_MS, now)
 					.putLong(KEY_SESSION_START_MS, now)
 					.putLong(KEY_SESSION_COUNT_MARKER, 0L)
+					.putBoolean(KEY_SESSION_VALUES_LOCKED, false)
 					.apply();
 		}
 	}

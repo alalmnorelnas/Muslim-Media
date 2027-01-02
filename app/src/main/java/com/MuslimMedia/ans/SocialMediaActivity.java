@@ -2406,7 +2406,7 @@ public class SocialMediaActivity extends AppCompatActivity {
 			showSessionSettings("انتهت مدة الجلسة الحالية");
 			if (moda != null) moda.cancel();
 		} else if (sessionManager.areDailySessionsExpired()) {
-			showSessionSettings("انتهت الجلسات المتاحة لليوم");
+			showSessionSettings("انتهى عدد الجلسات المتاحة لليوم");
 			if (moda != null) moda.cancel();
 		}
 	}
@@ -2427,6 +2427,14 @@ public class SocialMediaActivity extends AppCompatActivity {
 			startActivity(new Intent(this, ModernSettingsActivity.class)
 					.putExtra("session_expired", title));
 		});
+	}
+
+	@Override
+	protected void onResume() {
+		super.onResume();
+		if (sessionManager == null) sessionManager = new SessionManager(sv);
+		sessionExpiredShown = false;
+		updateSessionDisplay();
 	}
 
 	private void showHomeOnce() {

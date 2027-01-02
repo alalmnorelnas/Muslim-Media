@@ -16,6 +16,7 @@ import android.widget.ScrollView;
 import android.widget.SeekBar;
 import android.widget.Switch;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import com.MuslimMedia.ans.R;
 import com.MuslimMedia.ans.session.SessionManager;
@@ -30,6 +31,8 @@ public final class ModernSettingsActivity extends Activity implements Themed, Th
     private AuroraDrawable aurora;
     private int builtVersion = -1;
     private boolean started;
+    private boolean sessionAdjustmentMade;
+    private boolean sessionBackConfirmationAsked;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -57,6 +60,22 @@ public final class ModernSettingsActivity extends Activity implements Themed, Th
     protected void onDestroy() {
         ThemeManager.get(this).removeListener(this);
         super.onDestroy();
+    }
+
+    @Override
+    public void onBackPressed() {
+        String reason = getIntent().getStringExtra("session_expired");
+        if (reason != null && !reason.trim().isEmpty()
+                && !sessionAdjustmentMade) {
+            if (!sessionBackConfirmationAsked) {
+                sessionBackConfirmationAsked = true;
+                com.MuslimMedia.ans.AmiriFont.makeText(this,
+                        "اضغط رجوع مرة أخرى للعودة، أو أضف وقتًا أو جلسات لتمكين الخروج بعد تعديل الإعداد.",
+                        Toast.LENGTH_LONG).show();
+                return;
+            }
+        }
+        super.onBackPressed();
     }
 
     @Override
@@ -379,10 +398,32 @@ public final class ModernSettingsActivity extends Activity implements Themed, Th
 
     private View sessionCard(AppTheme t) {
         LinearLayout card = card(t);
-        card.addView(field(t, "مدة الجلسة بالدقائق",
-                prefs.getString("hali", "5"), "5"));
-        card.addView(field(t, "عدد الجلسات المتاحة يوميًا",
-                prefs.getString("glsa", "2"), "2"));
+        SessionManager session = new SessionManager(prefs);
+        TextView status = Builders.text(this,
+                session.sessionsEnabled()
+                        ? "الإعدادات المطلوبة تطبق فورًا." : "قيد الجلسات متوقف حاليًا.",
+                12, t.muted, false);
+        Switch enabled = addSwitch(t, card, "تفعيل قيد الجلسات والوقت",
+                session.sessionsEnabled());
+        enabled.setOnCheckedChangeListener((button, checked) -> {
+            session.setSessionsEnabled(checked);
+            sessionAdjustmentMade = true;
+            status.setText(checked
+                    ? "الإعدادات المطلوبة تطبق فورًا."
+                    : "قيد الجلسات متوقف حاليًا.");
+        });
+        status.setLayoutParams(full(8, 4));
+        card.addView(status);
+
+        boolean locked = session.sessionValuesLocked();
+        EditText[] durationHolder = new EditText[1];
+        EditText[] countHolder = new EditText[1];
+        durationHolder[0] = sessionField(t, "مدة الجلسة بالدقائق",
+                prefs.getString("hali", "5"), "5", card);
+        countHolder[0] = sessionField(t, "عدد الجلسات المتاحة يوميًا",
+                prefs.getString("glsa", "2"), "2", card);
+        durationHolder[0].setEnabled(!locked);
+        countHolder[0].setEnabled(!locked);
 
         card.addView(actionRow(t, R.drawable.ic_autorenew_white,
                 "إعادة تعيين عداد الجلسات",
@@ -391,6 +432,8 @@ public final class ModernSettingsActivity extends Activity implements Themed, Th
                     SessionManager session = new SessionManager(prefs);
                     session.reset24HourWindowNow();
                     session.startNewSession();
+                    sessionAdjustmentMade = true;
+                    build();
                 }));
         return card;
     }
@@ -441,6 +484,41 @@ public final class ModernSettingsActivity extends Activity implements Themed, Th
         });
         row.addView(input);
         return row;
+    }
+
+    private EditText sessionField(AppTheme t, String label, String value, String fallback,
+                                  LinearLayout card) {
+        LinearLayout row = Builders.column(this);
+        row.setLayoutParams(full(8, 4));
+        row.addView(Builders.text(this, label, 13, t.text, true));
+        EditText input = new EditText(this);
+        input.setText(value == null || value.trim().isEmpty() ? fallback : value);
+        input.setInputType(InputType.TYPE_CLASS_NUMBER);
+        input.setTextColor(t.text);
+        input.setHintTextColor(t.muted);
+        input.setBackground(Ui.rect(t.surface2, Ui.dpf(this, 14), t.stroke,
+                Math.max(1, Ui.dp(this, 1))));
+        input.setPadding(Ui.dp(this, 12), Ui.dp(this, 10),
+                Ui.dp(this, 12), Ui.dp(this, 10));
+        input.setOnFocusChangeListener((view, focused) -> {
+            if (focused) return;
+            try {
+                int number = Integer.parseInt(input.getText().toString().trim());
+                SessionManager session = new SessionManager(prefs);
+                if (number >= 1) {
+                    if (label.startsWith("مدة")) {
+                        session.setSessionLimitMinutesOnce(number);
+                    } else {
+                        session.setSessionCountLimitOnce(number);
+                    }
+                    sessionAdjustmentMade = true;
+                    input.setEnabled(!session.sessionValuesLocked());
+                }
+            } catch (RuntimeException ignored) {}
+        });
+        row.addView(input);
+        card.addView(row);
+        return input;
     }
 
     private Switch addSwitch(AppTheme t, LinearLayout card, String label, boolean checked) {
@@ -495,6 +573,7 @@ public final class ModernSettingsActivity extends Activity implements Themed, Th
                 .putBoolean("pip_enabled", true)
                 .putBoolean("podcast_enabled", false)
                 .apply();
+        new SessionManager(prefs).reset24HourWindowNow();
         build();
     }
 
