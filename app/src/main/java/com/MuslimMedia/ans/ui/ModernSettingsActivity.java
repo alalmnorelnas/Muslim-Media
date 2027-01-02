@@ -429,7 +429,6 @@ public final class ModernSettingsActivity extends Activity implements Themed, Th
                 "إعادة تعيين عداد الجلسات",
                 "يتم البدء مرة أخرى من جلسة واحدة",
                 () -> {
-                    SessionManager session = new SessionManager(prefs);
                     session.reset24HourWindowNow();
                     session.startNewSession();
                     sessionAdjustmentMade = true;
