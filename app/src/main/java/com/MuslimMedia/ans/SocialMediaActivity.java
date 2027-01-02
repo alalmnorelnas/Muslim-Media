@@ -87,6 +87,7 @@ public class SocialMediaActivity extends AppCompatActivity {
 	private Timer _timer = new Timer();
 	
 	private FloatingActionButton _fab;
+	private CustomWebClient activeFullscreenClient;
 	private double h = 0;
 	private double t = 0;
 	private double g = 0;
@@ -1983,6 +1984,10 @@ public class SocialMediaActivity extends AppCompatActivity {
 	@android.annotation.SuppressLint("MissingSuperCall")
 	@Override
 	public void onBackPressed() {
+		if (activeFullscreenClient != null && activeFullscreenClient.isShowingCustomView()) {
+			activeFullscreenClient.onHideCustomView();
+			return;
+		}
 		if (Facebook.canGoBack()) {
 			Facebook.goBack();
 		}
@@ -2234,48 +2239,59 @@ public class SocialMediaActivity extends AppCompatActivity {
 	public class CustomWebClient extends WebChromeClient {
 		private View mCustomView;
 		private WebChromeClient.CustomViewCallback mCustomViewCallback;
-		protected FrameLayout frame;
-		
-		// Initially mOriginalOrientation is set to Landscape
-		private int mOriginalOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE;
+		private int mOriginalOrientation;
 		private int mOriginalSystemUiVisibility;
-		
-		// Constructor for CustomWebClient
+
 		public CustomWebClient() {}
-		
+
+		@Override
 		public Bitmap getDefaultVideoPoster() {
-			if (SocialMediaActivity.this == null) {
-				return null; }
-			return BitmapFactory.decodeResource(SocialMediaActivity.this.getApplicationContext().getResources(), 2130837573); }
-		
-		public void onShowCustomView(View paramView, WebChromeClient.CustomViewCallback viewCallback) {
-			if (this.mCustomView != null) {
-				onHideCustomView();
-				return; }
-			this.mCustomView = paramView;
-			this.mOriginalSystemUiVisibility = SocialMediaActivity.this.getWindow().getDecorView().getSystemUiVisibility();
-			// When CustomView is shown screen orientation changes to mOriginalOrientation (Landscape).
-			
-			
-			SocialMediaActivity.this.setRequestedOrientation(this.mOriginalOrientation);
-			
-			
-			// After that mOriginalOrientation is set to portrait.
-			this.mOriginalOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT;
-			this.mCustomViewCallback = viewCallback; ((FrameLayout)SocialMediaActivity.this.getWindow().getDecorView()).addView(this.mCustomView, new FrameLayout.LayoutParams(-1, -1)); SocialMediaActivity.this.getWindow().getDecorView().setSystemUiVisibility(3846);
+			return BitmapFactory.decodeResource(getResources(), android.R.drawable.ic_media_play);
 		}
-		
+
+		@Override
+		public void onShowCustomView(View customView, WebChromeClient.CustomViewCallback callback) {
+			if (mCustomView != null) {
+				callback.onCustomViewHidden();
+				return;
+			}
+			View decor = getWindow().getDecorView();
+			if (!(decor instanceof FrameLayout)) {
+				callback.onCustomViewHidden();
+				return;
+			}
+			mCustomView = customView;
+			mCustomViewCallback = callback;
+			mOriginalSystemUiVisibility = decor.getSystemUiVisibility();
+			mOriginalOrientation = getRequestedOrientation();
+			activeFullscreenClient = this;
+			((FrameLayout) decor).addView(customView, new FrameLayout.LayoutParams(
+					ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+			decor.setSystemUiVisibility(
+					View.SYSTEM_UI_FLAG_FULLSCREEN
+							| View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+							| View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+							| View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+							| View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+							| View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
+		}
+
+		@Override
 		public void onHideCustomView() {
-			((FrameLayout)SocialMediaActivity.this.getWindow().getDecorView()).removeView(this.mCustomView);
-			this.mCustomView = null;
-			SocialMediaActivity.this.getWindow().getDecorView().setSystemUiVisibility(this.mOriginalSystemUiVisibility);
-			// When CustomView is hidden, screen orientation is set to mOriginalOrientation (portrait).
-			
-			
-			SocialMediaActivity.this.setRequestedOrientation(this.mOriginalOrientation);
-			// After that mOriginalOrientation is set to landscape.
-			this.mOriginalOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE; this.mCustomViewCallback.onCustomViewHidden();
-			this.mCustomViewCallback = null;
+			if (mCustomView == null) return;
+			View decor = getWindow().getDecorView();
+			if (decor instanceof FrameLayout) ((FrameLayout) decor).removeView(mCustomView);
+			mCustomView = null;
+			decor.setSystemUiVisibility(mOriginalSystemUiVisibility);
+			setRequestedOrientation(mOriginalOrientation);
+			if (activeFullscreenClient == this) activeFullscreenClient = null;
+			WebChromeClient.CustomViewCallback callback = mCustomViewCallback;
+			mCustomViewCallback = null;
+			if (callback != null) callback.onCustomViewHidden();
+		}
+
+		boolean isShowingCustomView() {
+			return mCustomView != null;
 		}
 	}
 	
@@ -2434,6 +2450,7 @@ public class SocialMediaActivity extends AppCompatActivity {
 		super.onResume();
 		if (sessionManager == null) sessionManager = new SessionManager(sv);
 		sessionExpiredShown = false;
+		applyFabVisibility();
 		updateSessionDisplay();
 	}
 
@@ -2612,7 +2629,7 @@ public class SocialMediaActivity extends AppCompatActivity {
 	
 	
 	public void _upload() {
-		whats.setWebChromeClient(new WebChromeClient() {
+		whats.setWebChromeClient(new CustomWebClient() {
 			// For 3.0+ Devices
 			protected void openFileChooser(ValueCallback uploadMsg, String acceptType) { mUploadMessage = uploadMsg; Intent i = new Intent(Intent.ACTION_GET_CONTENT); i.addCategory(Intent.CATEGORY_OPENABLE);
 				i.setType("image/*"); startActivityForResult(Intent.createChooser(i, "File Browser"), FILECHOOSER_RESULTCODE);
@@ -2642,7 +2659,7 @@ public class SocialMediaActivity extends AppCompatActivity {
 			
 			
 		});
-		imoo.setWebChromeClient(new WebChromeClient() {
+		imoo.setWebChromeClient(new CustomWebClient() {
 			@Override
 			public boolean onConsoleMessage(ConsoleMessage message) {
 				if (message.messageLevel() == ConsoleMessage.MessageLevel.ERROR
@@ -2682,7 +2699,7 @@ public class SocialMediaActivity extends AppCompatActivity {
 			
 			
 		});
-		Facebook.setWebChromeClient(new WebChromeClient() {
+		Facebook.setWebChromeClient(new CustomWebClient() {
 			// For 3.0+ Devices
 			protected void openFileChooser(ValueCallback uploadMsg, String acceptType) { mUploadMessage = uploadMsg; Intent i = new Intent(Intent.ACTION_GET_CONTENT); i.addCategory(Intent.CATEGORY_OPENABLE);
 				i.setType("image/*"); startActivityForResult(Intent.createChooser(i, "File Browser"), FILECHOOSER_RESULTCODE);
@@ -2712,7 +2729,7 @@ public class SocialMediaActivity extends AppCompatActivity {
 			
 			
 		});
-		Youtube.setWebChromeClient(new WebChromeClient() {
+		Youtube.setWebChromeClient(new CustomWebClient() {
 			// For 3.0+ Devices
 			protected void openFileChooser(ValueCallback uploadMsg, String acceptType) { mUploadMessage = uploadMsg; Intent i = new Intent(Intent.ACTION_GET_CONTENT); i.addCategory(Intent.CATEGORY_OPENABLE);
 				i.setType("image/*"); startActivityForResult(Intent.createChooser(i, "File Browser"), FILECHOOSER_RESULTCODE);
@@ -2742,7 +2759,7 @@ public class SocialMediaActivity extends AppCompatActivity {
 			
 			
 		});
-		insta.setWebChromeClient(new WebChromeClient() {
+		insta.setWebChromeClient(new CustomWebClient() {
 			// For 3.0+ Devices
 			protected void openFileChooser(ValueCallback uploadMsg, String acceptType) { mUploadMessage = uploadMsg; Intent i = new Intent(Intent.ACTION_GET_CONTENT); i.addCategory(Intent.CATEGORY_OPENABLE);
 				i.setType("image/*"); startActivityForResult(Intent.createChooser(i, "File Browser"), FILECHOOSER_RESULTCODE);
@@ -2772,7 +2789,7 @@ public class SocialMediaActivity extends AppCompatActivity {
 			
 			
 		});
-		twitt.setWebChromeClient(new WebChromeClient() {
+		twitt.setWebChromeClient(new CustomWebClient() {
 			// For 3.0+ Devices
 			protected void openFileChooser(ValueCallback uploadMsg, String acceptType) { mUploadMessage = uploadMsg; Intent i = new Intent(Intent.ACTION_GET_CONTENT); i.addCategory(Intent.CATEGORY_OPENABLE);
 				i.setType("image/*"); startActivityForResult(Intent.createChooser(i, "File Browser"), FILECHOOSER_RESULTCODE);
@@ -2808,7 +2825,7 @@ public class SocialMediaActivity extends AppCompatActivity {
 		whats.getSettings().setCacheMode(WebSettings.LOAD_CACHE_ELSE_NETWORK);
 		imoo.getSettings().setCacheMode(WebSettings.LOAD_CACHE_ELSE_NETWORK);
 		Facebook.getSettings().setCacheMode(WebSettings.LOAD_CACHE_ELSE_NETWORK);
-		Youtube.setWebChromeClient(new WebChromeClient() {
+		Youtube.setWebChromeClient(new CustomWebClient() {
 			
 			    // ===== For Android 3.0+ =====
 			    protected void openFileChooser(ValueCallback uploadMsg, String acceptType) {
@@ -3677,7 +3694,7 @@ public class SocialMediaActivity extends AppCompatActivity {
 	
 	
 	public void _setCustomWebChrome() {
-		Youtube.setWebChromeClient(new WebChromeClient() {
+		Youtube.setWebChromeClient(new CustomWebClient() {
 			
 			    protected void openFileChooser(ValueCallback uploadMsg, String acceptType) {
 				        mUploadMessage = uploadMsg;
@@ -3724,7 +3741,7 @@ public class SocialMediaActivity extends AppCompatActivity {
 		
 		Youtube.getSettings().setCacheMode(WebSettings.LOAD_CACHE_ELSE_NETWORK);
 		
-		Facebook.setWebChromeClient(new WebChromeClient() {
+		Facebook.setWebChromeClient(new CustomWebClient() {
 			
 			    protected void openFileChooser(ValueCallback uploadMsg, String acceptType) {
 				        mUploadMessage = uploadMsg;
@@ -3771,7 +3788,7 @@ public class SocialMediaActivity extends AppCompatActivity {
 		
 		Facebook.getSettings().setCacheMode(WebSettings.LOAD_CACHE_ELSE_NETWORK);
 		
-		twitt.setWebChromeClient(new WebChromeClient() {
+		twitt.setWebChromeClient(new CustomWebClient() {
 			
 			    protected void openFileChooser(ValueCallback uploadMsg, String acceptType) {
 				        mUploadMessage = uploadMsg;
@@ -3818,7 +3835,7 @@ public class SocialMediaActivity extends AppCompatActivity {
 		
 		twitt.getSettings().setCacheMode(WebSettings.LOAD_CACHE_ELSE_NETWORK);
 		
-		insta.setWebChromeClient(new WebChromeClient() {
+		insta.setWebChromeClient(new CustomWebClient() {
 			
 			    protected void openFileChooser(ValueCallback uploadMsg, String acceptType) {
 				        mUploadMessage = uploadMsg;
@@ -3865,7 +3882,7 @@ public class SocialMediaActivity extends AppCompatActivity {
 		
 		insta.getSettings().setCacheMode(WebSettings.LOAD_CACHE_ELSE_NETWORK);
 		
-		whats.setWebChromeClient(new WebChromeClient() {
+		whats.setWebChromeClient(new CustomWebClient() {
 			
 			    protected void openFileChooser(ValueCallback uploadMsg, String acceptType) {
 				        mUploadMessage = uploadMsg;
@@ -3911,7 +3928,7 @@ public class SocialMediaActivity extends AppCompatActivity {
 		});
 		
 		whats.getSettings().setCacheMode(WebSettings.LOAD_CACHE_ELSE_NETWORK);
-		imoo.setWebChromeClient(new WebChromeClient() {
+		imoo.setWebChromeClient(new CustomWebClient() {
 			
 			    protected void openFileChooser(ValueCallback uploadMsg, String acceptType) {
 				        mUploadMessage = uploadMsg;
@@ -3958,7 +3975,7 @@ public class SocialMediaActivity extends AppCompatActivity {
 		
 		imoo.getSettings().setCacheMode(WebSettings.LOAD_CACHE_ELSE_NETWORK);
 		
-		webview1.setWebChromeClient(new WebChromeClient() {
+		webview1.setWebChromeClient(new CustomWebClient() {
 			
 			    protected void openFileChooser(ValueCallback uploadMsg, String acceptType) {
 				        mUploadMessage = uploadMsg;
@@ -4269,7 +4286,7 @@ public class SocialMediaActivity extends AppCompatActivity {
 	
 	
 	public void _progrresBar() {
-		webview1.setWebChromeClient(new WebChromeClient() {
+		webview1.setWebChromeClient(new CustomWebClient() {
 			    @Override
 			    public void onProgressChanged(WebView view, int progress) {
 				        progressbar1.setProgress(progress);

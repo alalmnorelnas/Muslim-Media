@@ -127,8 +127,10 @@ public final class WelcomeFlow {
         logo.setLayoutParams(new LinearLayout.LayoutParams(size, size));
         logo.setTag(R.id.ui_skip, Boolean.TRUE);
         TextView title = Builders.text(activity, activity.getString(R.string.app_name), 28, t.text, true);
+        title.setTypeface(Fonts.bold(activity, Fonts.byId("amiri")));
         title.setGravity(Gravity.CENTER);
         TextView tagline = Builders.text(activity, activity.getString(R.string.welcome_tagline), 15, t.muted, false);
+        tagline.setTypeface(Fonts.regular(activity, Fonts.byId("amiri")));
         tagline.setGravity(Gravity.CENTER);
         column.addView(logo);
         column.addView(title);
@@ -319,8 +321,10 @@ public final class WelcomeFlow {
         TextView eyebrow = Builders.text(activity, activity.getString(R.string.welcome_eyebrow), 15, t.accent, true);
         eyebrow.setGravity(Gravity.CENTER);
         TextView title = Builders.text(activity, activity.getString(R.string.app_name), 32, t.text, true);
+        title.setTypeface(Fonts.bold(activity, Fonts.byId("amiri")));
         title.setGravity(Gravity.CENTER);
         TextView tagline = Builders.text(activity, activity.getString(R.string.welcome_tagline), 17, t.muted, false);
+        tagline.setTypeface(Fonts.regular(activity, Fonts.byId("amiri")));
         tagline.setGravity(Gravity.CENTER);
         TextView footer = Builders.text(activity, activity.getString(R.string.welcome_footer), 13, t.muted, false);
         footer.setGravity(Gravity.CENTER);

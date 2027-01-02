@@ -21,6 +21,8 @@ import com.MuslimMedia.ans.ui.AppTheme;
 import com.MuslimMedia.ans.ui.ThemeManager;
 import com.bumptech.glide.Glide;
 import com.bumptech.glide.load.engine.DiskCacheStrategy;
+import com.bumptech.glide.load.resource.bitmap.CenterCrop;
+import com.bumptech.glide.load.resource.bitmap.MultiTransformation;
 import com.google.android.material.card.MaterialCardView;
 import com.google.android.material.progressindicator.LinearProgressIndicator;
 
@@ -145,8 +147,9 @@ final class SawnAdapters {
                         .placeholder(new ColorDrawable(Color.BLACK))
                         .error(new ColorDrawable(Color.BLACK))
                         .diskCacheStrategy(DiskCacheStrategy.NONE)
-                        .transform(new MahjoobThumbnailFilter(h.thumb.getContext(), item.getThumbnailUrl()))
-                        .centerCrop()
+                        .transform(new MultiTransformation<>(
+                                new CenterCrop(),
+                                new MahjoobThumbnailFilter(h.thumb.getContext(), item.getThumbnailUrl())))
                         .into(h.thumb);
             } else {
                 Glide.with(h.thumb).load(item.getThumbnailUrl()).centerCrop().into(h.thumb);
